@@ -1,0 +1,12 @@
+node_modules/
+build/
+dist/
+.dart_tool/
+.flutter-plugins
+*.iml
+.idea/
+*.jks
+key.properties
+local.properties
+.env
+.DS_Store

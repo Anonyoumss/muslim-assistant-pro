@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Prayer Clock — Prayer Times &amp; Weather</title>
+<meta name="description" content="Live Islamic prayer times, countdown and weather">
+<meta name="theme-color" content="#14181D">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="dates">
+      <div class="dayrow">
+        <span id="dayName" class="day">—</span>
+        <span id="gregDate" class="greg"></span>
+      </div>
+      <div id="hijriDate" class="hijri"></div>
+    </div>
+    <div class="top-actions">
+      <button id="locBtn" class="pill loc" title="Use my location">◎ <span id="locName">Locating…</span></button>
+      <button id="wxPill" class="pill wx" title="Weather"><span id="wxIcon">🌡</span><b id="wxTemp">--°</b></button>
+      <button id="menuBtn" class="iconbtn" aria-label="Menu">⋮</button>
+    </div>
+  </header>
+
+  <div id="status" class="status" hidden></div>
+
+  <section id="hero" class="hero">
+    <div class="hero-top">
+      <span id="heroChip" class="chip">NEXT PRAYER</span>
+      <span id="countChip" class="chip timer">--:--:--</span>
+    </div>
+    <div class="hero-main">
+      <h1 id="nextName">—</h1>
+      <div class="hero-right">
+        <div id="nextTime" class="hero-time">--:--</div>
+        <div id="countLong" class="hero-sub"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="schedule" class="schedule"></section>
+
+  <footer class="foot">
+    <span id="methodName"></span>
+    <button id="refreshBtn" class="linkbtn">↻ Refresh</button>
+  </footer>
+</div>
+
+<!-- Overflow menu -->
+<div id="menu" class="menu" hidden>
+  <button data-act="converter">⇄ Date Converter</button>
+  <button data-act="refresh">↻ Refresh Now</button>
+  <button data-act="settings">⚙ Settings</button>
+</div>
+
+<!-- Date converter modal -->
+<div id="convModal" class="modal" hidden>
+  <div class="modal-card">
+    <h2>Date Converter</h2>
+    <div class="conv-row">
+      <label>Gregorian <input id="gIn" placeholder="27-11-2026"></label>
+      <button id="gBtn" class="btn">→ Hijri</button>
+      <span id="gOut" class="conv-out"></span>
+    </div>
+    <div class="conv-row">
+      <label>Hijri <input id="hIn" placeholder="17-06-1448"></label>
+      <button id="hBtn" class="btn">→ Gregorian</button>
+      <span id="hOut" class="conv-out"></span>
+    </div>
+    <button class="btn ghost close-modal">Close</button>
+  </div>
+</div>
+
+<!-- Settings modal -->
+<div id="setModal" class="modal" hidden>
+  <div class="modal-card wide">
+    <h2>Settings</h2>
+    <div class="set-grid">
+      <label>Location
+        <select id="sLocMode"><option value="auto">Auto (GPS/IP)</option><option value="manual">Manual</option></select>
+      </label>
+      <label>City search <input id="sCity" placeholder="London, Karachi…"></label>
+      <div id="cityResults" class="city-results"></div>
+      <label>Latitude <input id="sLat" inputmode="decimal"></label>
+      <label>Longitude <input id="sLon" inputmode="decimal"></label>
+      <label>Timezone <input id="sTz" placeholder="Asia/Riyadh"></label>
+      <label>Calculation method <select id="sMethod"></select></label>
+      <label>Asr school
+        <select id="sSchool"><option value="0">Shafi'i/Maliki/Hanbali</option><option value="1">Hanafi</option></select>
+      </label>
+      <label>High-latitude
+        <select id="sHlam"><option value="0">None/Auto</option><option value="1">Middle of Night</option><option value="2">One Seventh</option><option value="3">Angle-Based</option></select>
+      </label>
+      <label class="chk"><input type="checkbox" id="sRamadan"> Isha +30 min in Ramadan</label>
+      <label>Time format
+        <select id="sFmt"><option value="system">System</option><option value="h12">12-hour</option><option value="h24">24-hour</option></select>
+      </label>
+      <label>Hijri adjust (days) <input id="sHijri" type="number" min="-2" max="2" value="0"></label>
+      <fieldset><legend>Minute offsets</legend><div id="offsets" class="offsets"></div></fieldset>
+      <label class="chk"><input type="checkbox" id="sNotify"> Notify at prayer times</label>
+      <label class="chk"><input type="checkbox" id="sAdhan"> Play adhan sound</label>
+      <label>Weather
+        <select id="sWx"><option value="1">On</option><option value="0">Off</option></select>
+      </label>
+      <label>Temp unit
+        <select id="sUnit"><option value="celsius">°C</option><option value="fahrenheit">°F</option></select>
+      </label>
+      <label>Theme
+        <select id="sTheme"><option value="auto">Auto</option><option value="dark">Dark</option><option value="light">Light</option></select>
+      </label>
+      <label>Accent
+        <select id="sAccent"><option value="">System default</option><option value="#6750A4">Purple</option><option value="#006874">Teal</option><option value="#984061">Rose</option><option value="#7D5260">Mauve</option></select>
+      </label>
+    </div>
+    <button class="btn ghost close-modal">Done</button>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
