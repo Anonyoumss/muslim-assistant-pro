@@ -1,11 +1,11 @@
 {
-  "name": "prayer-clock",
-  "short_name": "Prayer Clock",
+  "name": "muslim-assistant-pro",
+  "short_name": "Muslim Assistant Pro",
   "description": "Live Islamic prayer times, countdown and weather",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#14181D",
-  "theme_color": "#6750A4",
+  "theme_color": "#4F46E5",
   "orientation": "portrait",
   "icons": [
     { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },

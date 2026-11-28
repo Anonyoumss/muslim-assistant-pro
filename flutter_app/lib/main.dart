@@ -4,15 +4,15 @@ import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'prayer_service.dart';
 
-void main() => runApp(const PrayerClockApp());
+void main() => runApp(const MuslimAssistantApp());
 
-class PrayerClockApp extends StatelessWidget {
-  const PrayerClockApp({super.key});
+class MuslimAssistantApp extends StatelessWidget {
+  const MuslimAssistantApp({super.key});
   @override
   Widget build(BuildContext context) {
     final dark = MediaQuery.platformBrightnessOf(context) == Brightness.dark;
     return MaterialApp(
-      title: 'Prayer Clock',
+      title: 'Muslim Assistant Pro',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,

@@ -1,4 +1,4 @@
-/* Prayer Clock Web — all keyless APIs */
+/* Muslim Assistant Pro Web — all keyless APIs */
 "use strict";
 
 const METHODS = [

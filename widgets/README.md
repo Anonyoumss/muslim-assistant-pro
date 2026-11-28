@@ -7,7 +7,7 @@ Android home-screen widget via the `home_widget` plugin.
 
 1. In Xcode: File → New → Target → **Widget Extension** (SwiftUI).
 2. Replace the generated widget code with `PrayerWidget.swift`.
-3. Add an App Group (`group.com.yourid.prayerclock`) to both the app and the
+3. Add an App Group (`group.com.muslimassistant.pro`) to both the app and the
    widget extension; the widget reads `nextPrayer`, `countdown`, `location`
    from shared `UserDefaults`.
 4. In the app, write the same keys via `home_widget` / `UserDefaults(suiteName:)`.

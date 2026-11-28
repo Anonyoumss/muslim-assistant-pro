@@ -1,4 +1,4 @@
-# Prayer Clock — Flutter app
+# Muslim Assistant Pro — Flutter app
 
 Cross-platform app (Android, iOS, macOS, Windows, Linux) sharing the same
 keyless APIs as the web app: AlAdhan prayer times + Hijri, Open-Meteo weather,

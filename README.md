@@ -1,126 +1,118 @@
-# 🕌 Prayer Clock
+<div align="center">
 
-**Live Islamic prayer times, countdown & weather — one codebase for every platform.**
+<img src="assets/logo.svg" width="120" alt="Muslim Assistant Pro logo"/>
+
+# Muslim Assistant Pro
+
+**Live Islamic prayer times, countdowns, Hijri calendar & weather — one codebase for every platform.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/platform-Web%20%7C%20Android%20%7C%20iOS%20%7C%20macOS%20%7C%20Windows%20%7C%20Linux-brightgreen)](#)
-[![API](https://img.shields.io/badge/API-keyless-orange)](#)
-[![Flutter](https://img.shields.io/badge/Flutter-3.4%2B-02569B?logo=flutter)](https://flutter.dev)
+[![Web](https://img.shields.io/badge/web-PWA%20%C2%B7%20GitHub%20Pages-4285F4?logo=googlechrome&logoColor=white)](https://anonyoumss.github.io/muslim-assistant-pro/)
+[![Flutter](https://img.shields.io/badge/app-Flutter%203-02569B?logo=flutter&logoColor=white)](flutter_app/)
+[![Android](https://img.shields.io/badge/Android-APK%20%2B%20AAB-3DDC84?logo=android&logoColor=white)](#releases)
+[![Apple](https://img.shields.io/badge/iOS%20%26%20macOS-WidgetKit-black?logo=apple)](widgets/)
+[![Release](https://img.shields.io/github/v/release/Anonyoumss/muslim-assistant-pro?include_prereleases)](https://github.com/Anonyoumss/muslim-assistant-pro/releases)
 
-<p align="center">
-  <img src="web/icons/icon.svg" width="96" alt="Prayer Clock icon"/>
-</p>
+*Free • Open source • No API keys • Works offline*
 
-> A modern, open-source prayer-times suite inspired by *My Prayer* and *Al-Moslay* — rebuilt with a **Material 3 Expressive** design, true transparency, live weather, and home-screen widgets on every platform.
-
----
-
-## ✨ Features
-
-| | |
-|---|---|
-| 🕋 **All 6 prayers** | Fajr · Sunrise · Dhuhr · Asr · Maghrib · Isha — always visible |
-| ⏱️ **Live countdown** | Ticking `HH:MM:SS` to the next prayer, every second |
-| 📿 **Hijri + Gregorian** | Both calendars, ±2 day adjustment |
-| 🧮 **18 calculation methods** | MWL, ISNA, Umm al-Qura, Karachi, Gulf, Diyanet… |
-| 🌙 **Ramadan Isha +30** | Automatic with Umm al-Qura, toggleable elsewhere |
-| 📍 **Smart location** | GPS → IP fallback → manual city / lat-lon / timezone |
-| 🌦️ **Live weather** | Temp, feels-like, high/low, condition icon |
-| 🔔 **Adhan & notifications** | Per-prayer alerts, X-minutes-before reminders, custom audio |
-| 🎨 **Material 3 Expressive** | Pill badges, surface hierarchy, tabular numerals |
-| 🧩 **Widgets everywhere** | iOS · macOS · Android · (Web/Win/Linux via PWA) |
+</div>
 
 ---
 
-## 📱 Screenshots
+## 🎯 What it does
 
-<!-- TODO: drop real screenshots into docs/screenshots/ and update these paths -->
+Muslim Assistant Pro is a prayer-times companion built to out-feature the popular
+*My Prayer* and *Al-Moslay* apps — accurate calculation across **18 scholarly
+methods**, a live ticking countdown, Hijri + Gregorian dates, real-time weather,
+adhan notifications, and **native home-screen widgets on every platform**.
 
-| Web / Desktop | Mobile |
-|---|---|
-| ![Web app](docs/screenshots/web.png) | ![Flutter app](docs/screenshots/mobile.png) |
-| *Material 3 Expressive PWA* | *Flutter — Android / iOS* |
-
-| Widget — iOS / macOS | Widget — Android |
-|---|---|
-| ![iOS widget](docs/screenshots/widget-ios.png) | ![Android widget](docs/screenshots/widget-android.png) |
+| | Feature | Details |
+|---|---|---|
+| 🕋 | **All 6 prayers** | Fajr · Sunrise · Dhuhr · Asr · Maghrib · Isha — always visible, never just Fajr |
+| ⏱️ | **Live countdown** | Per-second `HH:MM:SS` to next prayer + "in 2h 14m" / "Now" / "ago" per row |
+| 📿 | **Hijri calendar** | AlAdhan Hijri date, ±2-day adjustment, Hijri↔Gregorian converter |
+| 🧮 | **18 methods** | MWL, ISNA, Umm al-Qura, Karachi, Egypt, France, Kuwait, Gulf, Diyanet… |
+| 🌙 | **Smart adjustments** | Ramadan Isha +30 (Umm al-Qura), Asr school (Shafi'i/Hanafi), high-latitude rules, DST modes |
+| 🎚️ | **Manual offsets** | Per-prayer ±60 min for any calculation drift or local convention |
+| 📍 | **Smart location** | GPS → IP fallback → city search → manual lat/lon + timezone |
+| 🌦️ | **Live weather** | Temp, feels-like, high/low, condition icon (Open-Meteo) |
+| 🔔 | **Adhan & alerts** | Per-prayer notifications, X-minutes-before reminders, custom audio |
+| 🎨 | **Material 3 Expressive** | Pill badges, surface hierarchy, tabular numerals, dark/light themes |
+| 🧊 | **Liquid Glass** | Native SwiftUI WidgetKit widgets with `.containerBackground` materials on iOS/macOS |
+| 🧩 | **Widgets everywhere** | iOS · macOS · Android home screen · Web/Windows/Linux via PWA |
+| 📶 | **Works offline** | Last schedule + weather cached locally |
 
 ---
 
-## 🚀 Quick start
+## 📸 Screenshots
 
-### Web app — zero build, works today
+> Drop captures into `docs/screenshots/` — paths below match the convention.
+
+| | Web / Desktop | Mobile |
+|---|---|---|
+| App | ![Web](docs/screenshots/web.png) | ![Flutter](docs/screenshots/mobile.png) |
+| Widget | ![Apple widget](docs/screenshots/widget-apple.png) | ![Android widget](docs/screenshots/widget-android.png) |
+
+---
+
+## 🚀 Get it
+
+### 🌐 Web app — instant, no install
+
+Deployed on **GitHub Pages**: https://anonyoumss.github.io/muslim-assistant-pro/
+
+Or run locally:
 
 ```bash
-cd web
-python3 -m http.server 8080
-# → http://localhost:8080
+cd web && python3 -m http.server 8080
 ```
 
-Or open `web/index.html` directly. Installable as a PWA (Add to Home Screen).
+Installable PWA — "Add to Home Screen" gives you an app icon + offline support.
 
-### Flutter app — Android · iOS · macOS · Windows · Linux
+### 📱 Android
 
-```bash
-cd flutter_app
-flutter pub get
-flutter run
-```
+Download `muslim-assistant-pro-*-release.apk` (per-ABI) or the `.aab` from
+[Releases](https://github.com/Anonyoumss/muslim-assistant-pro/releases).
+
+### 🖥️ Windows / Linux / macOS / iOS
+
+See [Releases](https://github.com/Anonyoumss/muslim-assistant-pro/releases) —
+`.zip`/`.dmg` (macOS), `.tar.gz` + `.deb` (Linux), `.zip` (Windows), unsigned
+`.zip` (iOS `.app`). Signed builds require maintainer certificates — see
+[CONTRIBUTING.md](CONTRIBUTING.md).
+
+### 🧩 Widgets
+
+- **iOS & macOS** — SwiftUI WidgetKit extension, App-Group shared data,
+  liquid-glass materials → [`widgets/ios`](widgets/ios), [`widgets/macos`](widgets/macos)
+- **Android** — Kotlin `RemoteViews` + `AppWidgetProvider`, synced via `home_widget`
+  → [`widgets/android`](widgets/android)
 
 ---
 
-## 🗂️ Repository layout
+## 🛠️ Tech stack
 
-```
-web/                  Static PWA — Material 3 Expressive (deploy anywhere)
-flutter_app/          Flutter app — all mobile + desktop platforms
-widgets/
-  ios/                SwiftUI WidgetKit extension (iOS + iOS-on-macOS)
-  macos/              SwiftUI WidgetKit extension (macOS, liquid-glass materials)
-  android/            Kotlin RemoteViews home-screen widget
-.github/workflows/    Release CI — web + Android APK/AAB on version tags
-```
-
-## 🧩 Widgets
-
-- **iOS / macOS** — SwiftUI WidgetKit, App-Group shared data, `.containerBackground` materials for the liquid-glass look → `widgets/`
-- **Android** — `RemoteViews` + `AppWidgetProvider`, synced via `home_widget` → `widgets/android/`
-- **Windows / Linux** — pin the PWA or use the Flutter tray icon
-
-See [`widgets/README.md`](widgets/README.md) for drop-in instructions.
-
-## 🔌 APIs (all keyless, no signup)
-
-| Data | Provider |
+| Layer | Tech |
 |---|---|
-| Prayer times + Hijri + date converter | [AlAdhan API](https://aladhan.com/prayer-times-api) |
-| Weather + city geocoding | [Open-Meteo](https://open-meteo.com) |
-| IP geolocation | ipwho.is → ipapi.co fallback |
-| Reverse geocoding | BigDataCloud |
+| Web app | Vanilla HTML/CSS/JS PWA, Material 3 Expressive, service worker |
+| Mobile/desktop app | Flutter 3 (Material 3), `http`, `shared_preferences`, `home_widget` |
+| Apple widgets | SwiftUI + WidgetKit, `.containerBackground` liquid glass |
+| Android widget | Kotlin `AppWidgetProvider` + `RemoteViews` |
+| APIs | AlAdhan (prayer/Hijri), Open-Meteo (weather/geocoding), ipwho.is/ipapi.co, BigDataCloud |
+| CI | GitHub Actions — builds every platform on version tags |
 
-Offline: the last schedule + weather are cached locally.
+## 🔌 APIs — all keyless
 
-## 📦 Releases
+No accounts, no API keys, no tracking. Prayer times & Hijri from
+[AlAdhan](https://aladhan.com/prayer-times-api), weather & city search from
+[Open-Meteo](https://open-meteo.com), location from GPS/IP fallback.
 
-Tag a version to trigger CI:
+## 🤝 Contributing
 
-```bash
-git tag v1.0.0 && git push --tags
-```
-
-GitHub Actions produces:
-
-- `prayer-clock-web-x.y.z.zip` — deploy to any static host
-- `app-*.apk` (per-ABI) + `app-release.aab` — Android
-
-iOS/macOS/Windows/Linux signed builds need certificates — scaffolded in the workflow.
-
-## ⚙️ Settings parity
-
-Calculation method · Asr school · high-latitude adjustment · Ramadan Isha ·
-DST mode · 12/24-h · Hijri ±2 · per-prayer offsets · notifications + adhan ·
-weather unit/interval · theme/accent · compact mode.
+PRs welcome — see **[CONTRIBUTING.md](CONTRIBUTING.md)** for setup, code style,
+API rules, and the release process. Roadmap ideas: Windows/Linux native widgets,
+localization/RTL, Qibla (opt-in), signed releases.
 
 ## 📄 License
 
-[MIT](LICENSE)
+[MIT](LICENSE) © Muslim Assistant Pro contributors

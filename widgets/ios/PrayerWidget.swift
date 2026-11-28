@@ -19,7 +19,7 @@ struct PrayerEntry: TimelineEntry {
 }
 
 struct PrayerProvider: TimelineProvider {
-    private let suite = "group.com.yourid.prayerclock"
+    private let suite = "group.com.muslimassistant.pro"
 
     func placeholder(in context: Context) -> PrayerEntry {
         PrayerEntry(date: .now, nextPrayer: "Asr", nextTime: "15:58",
@@ -81,19 +81,19 @@ struct PrayerWidgetView: View {
 }
 
 struct PrayerWidget: Widget {
-    let kind = "PrayerClockWidget"
+    let kind = "MuslimAssistantWidget"
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: PrayerProvider()) { entry in
             PrayerWidgetView(entry: entry)
         }
-        .configurationDisplayName("Prayer Clock")
+        .configurationDisplayName("Muslim Assistant Pro")
         .description("Next prayer countdown and weather.")
         .supportedFamilies([.systemSmall, .systemMedium])
     }
 }
 
 @main
-struct PrayerClockBundle: WidgetBundle {
+struct MuslimAssistantBundle: WidgetBundle {
     var body: some Widget {
         PrayerWidget()
     }

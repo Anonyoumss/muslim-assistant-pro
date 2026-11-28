@@ -1,13 +1,13 @@
 // PrayerWidget.kt — Android home-screen widget (RemoteViews)
 // Reads prayer data written by the Flutter app via the home_widget plugin
 // into the app's default SharedPreferences ("HomeWidgetPreferences").
-package com.example.prayerclock.widget
+package com.muslimassistant.pro.widget
 
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.Context
 import android.widget.RemoteViews
-import com.example.prayerclock.R
+import com.muslimassistant.pro.R
 
 class PrayerWidgetProvider : AppWidgetProvider() {
 

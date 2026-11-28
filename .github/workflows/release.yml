@@ -8,7 +8,16 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  APP_NAME: muslim-assistant-pro
+  VERSION: ${{ github.ref_name }}
+
 jobs:
+  # ─────────────────────────── Web ───────────────────────────
   web:
     runs-on: ubuntu-latest
     steps:
@@ -16,18 +25,18 @@ jobs:
       - name: Package web app
         run: |
           cd web
-          zip -r ../prayer-clock-web-${{ github.ref_name }}.zip . -x '.*'
-      - name: Upload web artifact
-        uses: actions/upload-artifact@v4
+          zip -r ../muslim-assistant-pro-web-${{ env.VERSION }}.zip . -x '.*'
+      - uses: actions/upload-artifact@v4
         with:
-          name: prayer-clock-web
-          path: prayer-clock-web-*.zip
-      - name: GitHub Release (web + source)
+          name: web
+          path: muslim-assistant-pro-web-*.zip
+      - name: GitHub Release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          files: prayer-clock-web-*.zip
+          files: muslim-assistant-pro-web-*.zip
 
+  # ────────────────────────── Android ──────────────────────────
   android:
     runs-on: ubuntu-latest
     steps:
@@ -39,22 +48,22 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
-      - name: Flutter build APK
+      - name: Generate platform scaffolding
+        working-directory: flutter_app
+        run: flutter create --org com.muslimassistant --project-name muslim_assistant_pro --platforms android .
+      - name: Build APK (per-ABI) + App Bundle
         working-directory: flutter_app
         run: |
           flutter pub get
           flutter build apk --release --split-per-abi
-      - name: Flutter build App Bundle
-        working-directory: flutter_app
-        run: flutter build appbundle --release
-      - name: Upload Android artifacts
-        uses: actions/upload-artifact@v4
+          flutter build appbundle --release
+      - uses: actions/upload-artifact@v4
         with:
-          name: prayer-clock-android
+          name: android
           path: |
             flutter_app/build/app/outputs/flutter-apk/*.apk
             flutter_app/build/app/outputs/bundle/release/*.aab
-      - name: Attach to release
+      - name: GitHub Release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
@@ -62,8 +71,182 @@ jobs:
             flutter_app/build/app/outputs/flutter-apk/*.apk
             flutter_app/build/app/outputs/bundle/release/*.aab
 
-  # iOS / macOS / Windows / Linux builds require platform SDKs and signing.
-  # Enable when certificates are configured:
-  #   - macOS runner: xcodebuild archive + export (WidgetKit extension included)
-  #   - Windows runner: flutter build windows --release -> zip
-  #   - Linux runner: flutter build linux --release -> AppImage/deb
+  # ────────────────────────── Windows ──────────────────────────
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Generate platform scaffolding
+        working-directory: flutter_app
+        run: flutter create --org com.muslimassistant --project-name muslim_assistant_pro --platforms windows .
+      - name: Build Windows release
+        working-directory: flutter_app
+        run: |
+          flutter pub get
+          flutter build windows --release
+      - name: Package zip
+        shell: pwsh
+        run: |
+          Compress-Archive -Path flutter_app/build/windows/x64/runner/Release/* `
+            -DestinationPath muslim-assistant-pro-windows-${{ env.VERSION }}.zip
+      # MSI: uncomment once WiX toolset is available on the runner or use `msix` packaging.
+      #   - uses: wixtoolset/setup-wix@v1
+      #   - run: candle/wix build an .wxs wrapping the Release folder
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: muslim-assistant-pro-windows-*.zip
+      - name: GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: muslim-assistant-pro-windows-*.zip
+
+  # ─────────────────────────── Linux ───────────────────────────
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Install Linux build deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libstdc++-12-dev dpkg-dev rpm
+      - name: Generate platform scaffolding
+        working-directory: flutter_app
+        run: flutter create --org com.muslimassistant --project-name muslim_assistant_pro --platforms linux .
+      - name: Build Linux release
+        working-directory: flutter_app
+        run: |
+          flutter pub get
+          flutter build linux --release
+      - name: Package tarball
+        run: |
+          cd flutter_app/build/linux/x64/release/bundle
+          tar -czf ../../../../muslim-assistant-pro-linux-${{ env.VERSION }}.tar.gz .
+      # AppImage: uncomment to build via appimagekit once packaging config exists.
+      #   - name: Build AppImage
+      #     run: appimagetool flutter_app/build/linux/x64/release/bundle muslim-assistant-pro.AppImage
+      - name: Build .deb
+        working-directory: flutter_app
+        run: |
+          # Minimal control file; expand with maintainer/scripts as needed.
+          mkdir -p deb/usr/bin deb/opt/muslim_assistant_pro
+          cp -r build/linux/x64/release/bundle/* deb/opt/muslim_assistant_pro/
+          cat > deb/DEBIAN/control <<'EOF'
+          Package: muslim-assistant-pro
+          Version: ${{ env.VERSION }}
+          Section: utils
+          Priority: optional
+          Architecture: amd64
+          Depends: libgtk-3-0, libblkid1, liblzma5
+          Maintainer: Muslim Assistant Pro <noreply@muslimassistant.pro>
+          Description: Live Islamic prayer times, countdown and weather
+           Material 3 Expressive app for Linux.
+          EOF
+          dpkg-deb --build deb ../muslim-assistant-pro-linux-${{ env.VERSION }}.deb
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: |
+            flutter_app/muslim-assistant-pro-linux-*.tar.gz
+            flutter_app/muslim-assistant-pro-linux-*.deb
+      - name: GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            flutter_app/muslim-assistant-pro-linux-*.tar.gz
+            flutter_app/muslim-assistant-pro-linux-*.deb
+
+  # ──────────────────────────── macOS ────────────────────────────
+  macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Generate platform scaffolding
+        working-directory: flutter_app
+        run: flutter create --org com.muslimassistant --project-name muslim_assistant_pro --platforms macos .
+      - name: Build macOS release (unsigned)
+        working-directory: flutter_app
+        run: |
+          flutter pub get
+          flutter build macos --release
+      - name: Package zip + DMG
+        run: |
+          APP="flutter_app/build/macos/Build/Products/Release/Muslim Assistant Pro.app"
+          mkdir -p pkg && cp -R "$APP" pkg/
+          hdiutil create -volname "Muslim Assistant Pro" -srcfolder pkg -ov -format UDZO \
+            muslim-assistant-pro-macos-${{ env.VERSION }}.dmg
+          cd pkg && zip -r ../muslim-assistant-pro-macos-${{ env.VERSION }}-unsigned.zip . && cd ..
+      # Signed/notarized builds: add Apple cert secrets (see docs in widgets/README.md)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: |
+            muslim-assistant-pro-macos-*.dmg
+            muslim-assistant-pro-macos-*-unsigned.zip
+      - name: GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            muslim-assistant-pro-macos-*.dmg
+            muslim-assistant-pro-macos-*-unsigned.zip
+
+  # ───────────────────────────── iOS ─────────────────────────────
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Generate platform scaffolding
+        working-directory: flutter_app
+        run: flutter create --org com.muslimassistant --project-name muslim_assistant_pro --platforms ios .
+      - name: Build iOS (unsigned .app)
+        working-directory: flutter_app
+        run: |
+          flutter pub get
+          flutter build ios --release --no-codesign
+      - name: Package .app zip
+        run: |
+          cd flutter_app/build/ios/iphoneos
+          zip -r ../../muslim-assistant-pro-ios-unsigned.zip Runner.app
+      # Signed IPA: requires Apple Developer certs. Configure secrets and
+      # uncomment `flutter build ipa` + export-options plist to ship to App Store.
+      #   IOS_CERTIFICATE, IOS_CERTIFICATE_PASSWORD, IOS_PROVISIONING_PROFILE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios
+          path: flutter_app/muslim-assistant-pro-ios-unsigned.zip
+      - name: GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: flutter_app/muslim-assistant-pro-ios-unsigned.zip
+
+  # ─────────── Widgets sanity check (source lint only) ───────────
+  widgets-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Kotlin syntax sanity
+        run: |
+          # kotlinc isn't installed by default; just verify file presence + brace balance.
+          python3 - <<'PY'
+          import re,sys
+          for f in ["widgets/android/PrayerWidgetProvider.kt"]:
+              s=open(f).read()
+              assert s.count('{')==s.count('}'), f"unbalanced braces in {f}"
+          print("widget sources OK")
+          PY
