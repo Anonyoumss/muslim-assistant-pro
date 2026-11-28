@@ -1,6 +1,8 @@
 /* PrayerEngine — keyless API layer for the GTK app.
  * Contract: docs/API.md. Uses libsoup-3.0 + json-glib. */
 
+using Gee;
+
 public class PrayerRow : Object {
     public string key { get; construct; }
     public string time { get; construct; }
@@ -66,7 +68,7 @@ public class PrayerEngine : Object {
             }
         }
 
-        var today = DateTime.new_now (new TimeZone.local ()).format ("%d-%m-%Y");
+        var today = new DateTime.now_local ().format ("%d-%m-%Y");
         var url = "https://api.aladhan.com/v1/timings/%s?latitude=%f&longitude=%f&method=%d&school=%d"
             .printf (today, lat, lon, method, school);
         var tj = yield fetch_json (url);
@@ -82,7 +84,7 @@ public class PrayerEngine : Object {
             tz = gm(gm(data,"meta"),"timezone").get_string ();
 
         string[] keys = { "Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha" };
-        var now = DateTime.new_now (new TimeZone.local ());
+        var now = new DateTime.now_local ();
         var items = new Gee.ArrayList<PrayerRow> ();
         // store instants as epoch for status calc
         var instants = new int64[keys.length];
@@ -98,7 +100,7 @@ public class PrayerEngine : Object {
             int h = int.parse (parts[0]);
             int m = int.parse (parts[1]);
             // today's date in that tz — approximation: use local tz (GLib has no tz math); offset via TZ env not available per-call
-            var dt = new DateTime (new TimeZone.local (), now.get_year (), now.get_month (), now.get_day_of_month (), h, m, 0.0);
+            var dt = new DateTime.local (now.get_year (), now.get_month (), now.get_day_of_month (), h, m, 0.0);
             instants[n] = dt.to_unix ();
             times[n] = hm;
             items.add (new PrayerRow (key: k, time: hm, status: "past", rel: ""));
@@ -144,7 +146,7 @@ public class PrayerEngine : Object {
         if (wj != null && gm(wj,"current") != null) {
             var cur = gm(wj,"current");
             wx_temp = gm(cur,"temperature_2m") != null ? gm(cur,"temperature_2m").get_double () : 0;
-            int code = gm(cur,"weather_code") != null ? gm(cur,"weather_code").get_int () : 0;
+            int64 code = gm(cur,"weather_code") != null ? gm(cur,"weather_code").get_int () : 0;
             wx_label = wx_label_for (code);
         }
 
@@ -194,7 +196,7 @@ public class PrayerEngine : Object {
         return h > 0 ? "%ldh %ldm ago".printf (h, m % 60) : "%ldm ago".printf ((m % 60 > 1 ? m % 60 : 1));
     }
 
-    private static string wx_label_for (int code) {
+    private static string wx_label_for (int64 code) {
         if (code == 0) return "Clear";
         if (code == 1) return "Mainly clear";
         if (code == 2) return "Partly cloudy";

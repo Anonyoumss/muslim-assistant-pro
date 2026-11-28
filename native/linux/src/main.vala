@@ -25,21 +25,24 @@ public class MainWindow : Adw.ApplicationWindow {
         title = "Muslim Assistant Pro";
         set_default_size (430, 760);
 
-        var header = Adw.HeaderBar.new ();
-        var refresh_btn = Gtk.Button.new_from_icon_name ("view-refresh-symbolic");
+        var header = new Adw.HeaderBar ();
+        var refresh_btn = new Gtk.Button ();
+        refresh_btn.icon_name = "view-refresh-symbolic";
         refresh_btn.add_css_class ("flat");
         refresh_btn.connect ("clicked", () => engine.refresh ());
         header.pack_end (refresh_btn);
 
-        var menu_btn = Gtk.MenuButton.new ();
+        var menu_btn = new Gtk.MenuButton ();
         var pop = new Gtk.Popover ();
-        var pop_box = Gtk.Box.new (Gtk.Orientation.VERTICAL, 4);
+        var pop_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 4);
         pop_box.set_margin_top (8); pop_box.set_margin_bottom (8);
         pop_box.set_margin_start (8); pop_box.set_margin_end (8);
-        var b_refresh = Gtk.Button.new_with_label ("↻ Refresh now");
+        var b_refresh = new Gtk.Button ();
+        b_refresh.label = "↻ Refresh now";
         b_refresh.set_halign (Gtk.Align.FILL);
         b_refresh.connect ("clicked", () => { pop.hide (); engine.refresh (); });
-        var b_settings = Gtk.Button.new_with_label ("⚙ Settings");
+        var b_settings = new Gtk.Button ();
+        b_settings.label = "⚙ Settings";
         b_settings.set_halign (Gtk.Align.FILL);
         b_settings.connect ("clicked", () => { pop.hide (); stack.set_visible_child_name ("settings"); });
         pop_box.append (b_refresh); pop_box.append (b_settings);
@@ -50,14 +53,14 @@ public class MainWindow : Adw.ApplicationWindow {
 
         stack = new Gtk.Stack ();
         var scroll = new Gtk.ScrolledWindow ();
-        var outer = Gtk.Box.new (Gtk.Orientation.VERTICAL, 12);
+        var outer = new Gtk.Box (Gtk.Orientation.VERTICAL, 12);
         outer.set_margin_start (14); outer.set_margin_end (14);
         outer.set_margin_top (10); outer.set_margin_bottom (24);
         scroll.set_child (outer);
 
         // header
-        var top = Gtk.Box.new (Gtk.Orientation.HORIZONTAL, 8);
-        var dates = Gtk.Box.new (Gtk.Orientation.VERTICAL, 2);
+        var top = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 8);
+        var dates = new Gtk.Box (Gtk.Orientation.VERTICAL, 2);
         day_label = new Gtk.Label (""); day_label.set_xalign (0); day_label.add_css_class ("title-2");
         hijri_label = new Gtk.Label (""); hijri_label.set_xalign (0); hijri_label.add_css_class ("dim-label");
         dates.append (day_label); dates.append (hijri_label);
@@ -72,16 +75,16 @@ public class MainWindow : Adw.ApplicationWindow {
         outer.append (status_label);
 
         // hero card
-        var hero = Gtk.Box.new (Gtk.Orientation.VERTICAL, 8);
+        var hero = new Gtk.Box (Gtk.Orientation.VERTICAL, 8);
         hero.add_css_class ("card"); hero.add_css_class ("suggested-action");
         hero.set_margin_top (4);
-        var hero_top = Gtk.Box.new (Gtk.Orientation.HORIZONTAL, 0);
+        var hero_top = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 0);
         var chip = new Gtk.Label ("NEXT PRAYER"); chip.add_css_class ("caption"); chip.add_css_class ("bold");
         countdown = new Gtk.Label ("--:--:--"); countdown.add_css_class ("caption");
         countdown.set_halign (Gtk.Align.END);
         hero_top.append (chip); hero_top.append (countdown);
         hero.append (hero_top);
-        var hero_main = Gtk.Box.new (Gtk.Orientation.HORIZONTAL, 0);
+        var hero_main = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 0);
         next_name = new Gtk.Label ("—"); next_name.add_css_class ("display-1");
         next_time = new Gtk.Label ("--:--"); next_time.add_css_class ("title-1");
         next_time.set_halign (Gtk.Align.END);
@@ -89,10 +92,10 @@ public class MainWindow : Adw.ApplicationWindow {
         hero.append (hero_main);
         outer.append (hero);
 
-        rows_box = Gtk.Box.new (Gtk.Orientation.VERTICAL, 8);
+        rows_box = new Gtk.Box (Gtk.Orientation.VERTICAL, 8);
         outer.append (rows_box);
 
-        var foot = Gtk.Box.new (Gtk.Orientation.HORIZONTAL, 0);
+        var foot = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 0);
         method_label = new Gtk.Label (""); method_label.add_css_class ("dim-label");
         method_label.set_xalign (0); method_label.set_hexpand (true);
         foot.append (method_label);
@@ -138,7 +141,7 @@ public class MainWindow : Adw.ApplicationWindow {
         while ((child = rows_box.get_first_child ()) != null)
             rows_box.remove (child);
         foreach (var pr in p.prayers) {
-            var row = Gtk.Box.new (Gtk.Orientation.HORIZONTAL, 12);
+            var row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 12);
             row.add_css_class ("card");
             var name = new Gtk.Label (pr.key); name.set_xalign (0);
             name.set_width_chars (8); name.set_hexpand (false);
@@ -165,9 +168,10 @@ public class MainWindow : Adw.ApplicationWindow {
     }
 
     private Gtk.Widget build_settings_page () {
-        var page = Gtk.Box.new (Gtk.Orientation.VERTICAL, 12);
+        var page = new Gtk.Box (Gtk.Orientation.VERTICAL, 12);
         page.set_margin_start (16); page.set_margin_end (16); page.set_margin_top (16);
-        var back = new Gtk.Button.with_label ("‹ Back");
+        var back = new Gtk.Button ();
+        back.label = "‹ Back";
         back.connect ("clicked", () => stack.set_visible_child_name ("main"));
         page.append (back);
         var title = new Gtk.Label ("Settings"); title.add_css_class ("title-1"); title.set_xalign (0);
