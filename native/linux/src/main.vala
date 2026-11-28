@@ -157,11 +157,11 @@ public class MainWindow : Adw.ApplicationWindow {
     private void update_countdown () {
         var p = engine.payload;
         if (p == null) return;
-        long now_s = (int64) new DateTime.now_local ().to_unix ();
-        long elapsed = now_s - p.updated_at / 1000;
-        long left = p.next_seconds_left - elapsed;
+        int64 now_s = (int64) new DateTime.now_local ().to_unix ();
+        int64 elapsed = now_s - p.updated_at / 1000;
+        int64 left = p.next_seconds_left - elapsed;
         if (left < 0) left = 0;
-        long h = left / 3600, m = (left % 3600) / 60, s = left % 60;
+        int64 h = left / 3600, m = (left % 3600) / 60, s = left % 60;
         countdown.set_text ("%02ld:%02ld:%02ld".printf (h, m, s));
         next_name.set_text (p.next_key);
         next_time.set_text (p.next_time);

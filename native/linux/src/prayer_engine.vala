@@ -115,18 +115,18 @@ public class PrayerEngine : Object {
         bool tomorrow = next_idx < 0;
         for (int i = 0; i < n; i++) {
             var row = items.get (i);
-            long diff = instants[i] - now_s + (tomorrow && i == 0 ? 86400 : 0);
+            int64 diff = instants[i] - now_s + (tomorrow && i == 0 ? 86400 : 0);
             if (next_idx >= 0 && i == next_idx) { row.status = "next"; row.rel = rel_text (diff); }
             else if (next_idx >= 0 && i == next_idx - 1) { row.status = "active"; row.rel = "Now"; }
             else if (tomorrow && i == 0) { row.status = "next"; row.rel = rel_text (diff); }
             else { row.status = diff > 0 ? "upcoming" : "past"; row.rel = rel_text (diff); }
         }
         int ni = next_idx >= 0 ? next_idx : 0;
-        long ndiff = instants[ni] - now_s + (tomorrow && ni == 0 ? 86400 : 0);
+        int64 ndiff = instants[ni] - now_s + (tomorrow && ni == 0 ? 86400 : 0);
 
         // hijri
         var h = gm(data,"date") != null ? gm(gm(data,"date"),"hijri") : null;
-        int hd = 1, hm_num = 1, hy = 1447;
+        int hd = 1; int64 hm_num = 1; int hy = 1447;
         string hmonth = "";
         if (h != null) {
             if (gm(h,"day") != null) hd = int.parse (gm(h,"day").get_string ());
@@ -186,9 +186,9 @@ public class PrayerEngine : Object {
         }
     }
 
-    private static string rel_text (long diff_s) {
-        long a = diff_s < 0 ? -diff_s : diff_s;
-        long m = a / 60, h = m / 60;
+    private static string rel_text (int64 diff_s) {
+        int64 a = diff_s < 0 ? -diff_s : diff_s;
+        int64 m = a / 60, h = m / 60;
         if (diff_s >= 0)
             return h > 0 ? "in %ldh %ldm".printf (h, m % 60) : "in %ldm".printf ((m % 60 > 1 ? m % 60 : 1));
         return h > 0 ? "%ldh %ldm ago".printf (h, m % 60) : "%ldm ago".printf ((m % 60 > 1 ? m % 60 : 1));
