@@ -136,7 +136,7 @@ jobs:
         working-directory: flutter_app
         run: |
           # Minimal control file; expand with maintainer/scripts as needed.
-          mkdir -p deb/usr/bin deb/opt/muslim_assistant_pro
+          mkdir -p deb/DEBIAN deb/usr/bin deb/opt/muslim_assistant_pro
           cp -r build/linux/x64/release/bundle/* deb/opt/muslim_assistant_pro/
           cat > deb/DEBIAN/control <<'EOF'
           Package: muslim-assistant-pro
@@ -182,7 +182,7 @@ jobs:
           flutter build macos --release
       - name: Package zip + DMG
         run: |
-          APP="flutter_app/build/macos/Build/Products/Release/Muslim Assistant Pro.app"
+          APP=$(find flutter_app/build/macos/Build/Products/Release -maxdepth 1 -name "*.app" | head -1)
           mkdir -p pkg && cp -R "$APP" pkg/
           hdiutil create -volname "Muslim Assistant Pro" -srcfolder pkg -ov -format UDZO \
             muslim-assistant-pro-macos-${{ env.VERSION }}.dmg
