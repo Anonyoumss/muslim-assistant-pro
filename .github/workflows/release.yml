@@ -138,9 +138,10 @@ jobs:
           # Minimal control file; expand with maintainer/scripts as needed.
           mkdir -p deb/DEBIAN deb/usr/bin deb/opt/muslim_assistant_pro
           cp -r build/linux/x64/release/bundle/* deb/opt/muslim_assistant_pro/
-          cat > deb/DEBIAN/control <<'EOF'
+          VERSION="${GITHUB_REF_NAME#v}"
+          cat > deb/DEBIAN/control <<EOF
           Package: muslim-assistant-pro
-          Version: ${{ env.VERSION }}
+          Version: $VERSION
           Section: utils
           Priority: optional
           Architecture: amd64
