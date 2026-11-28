@@ -66,7 +66,7 @@ public class PrayerEngine : Object {
             }
         }
 
-        var today = new DateTime (new TimeZone (TimeZone.LOCAL)).format ("%d-%m-%Y");
+        var today = new DateTime (TimeZone.local ()).format ("%d-%m-%Y");
         var url = "https://api.aladhan.com/v1/timings/%s?latitude=%f&longitude=%f&method=%d&school=%d"
             .printf (today, lat, lon, method, school);
         var tj = yield fetch_json (url);
@@ -82,7 +82,7 @@ public class PrayerEngine : Object {
             tz = gm(gm(data,"meta"),"timezone").get_string ();
 
         string[] keys = { "Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha" };
-        var now = new DateTime (new TimeZone (TimeZone.LOCAL));
+        var now = new DateTime (TimeZone.local ());
         var items = new Gee.ArrayList<PrayerRow> ();
         // store instants as epoch for status calc
         var instants = new int64[keys.length];
@@ -98,7 +98,7 @@ public class PrayerEngine : Object {
             int h = int.parse (parts[0]);
             int m = int.parse (parts[1]);
             // today's date in that tz — approximation: use local tz (GLib has no tz math); offset via TZ env not available per-call
-            var dt = new DateTime (new TimeZone (TimeZone.LOCAL), now.get_year (), now.get_month (), now.get_day_of_month (), h, m, 0.0);
+            var dt = new DateTime (TimeZone.local (), now.get_year (), now.get_month (), now.get_day_of_month (), h, m, 0.0);
             instants[n] = dt.to_unix ();
             times[n] = hm;
             items.add (new PrayerRow (key: k, time: hm, status: "past", rel: ""));
