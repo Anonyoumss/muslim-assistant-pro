@@ -40,7 +40,7 @@ public class PrayerEngine : Object {
 
     public async void refresh () {
         try {
-            payload = await fetch_all ();
+            payload = yield fetch_all ();
             last_error = "";
         } catch (Error e) {
             last_error = "Couldn't refresh — %s".printf (e.message);

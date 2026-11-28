@@ -142,6 +142,7 @@ jobs:
           mkdir -p deb/DEBIAN deb/usr/bin deb/opt/muslim_assistant_pro
           cp -r build/linux/x64/release/bundle/* deb/opt/muslim_assistant_pro/
           VERSION="${GITHUB_REF_NAME#v}"
+          [[ "$VERSION" =~ ^[0-9] ]] || VERSION="1.0.0"
           cat > deb/DEBIAN/control <<EOF
           Package: muslim-assistant-pro
           Version: $VERSION
@@ -317,9 +318,11 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "8.0.x"
-      - name: Build WinUI app
+      - name: Restore + build WinUI app
         working-directory: native/windows/MuslimAssistant.WinUI
-        run: dotnet build -c Release -r win-x64
+        run: |
+          dotnet restore -r win-x64
+          dotnet build -c Release -r win-x64 --no-restore
       - name: Package
         shell: pwsh
         run: |

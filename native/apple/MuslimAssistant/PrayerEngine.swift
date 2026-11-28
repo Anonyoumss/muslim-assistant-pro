@@ -2,9 +2,11 @@ import Foundation
 import CoreLocation
 
 private final class LocationDelegate: NSObject, CLLocationManagerDelegate {
-    var cont: CheckedContinuation<CLLocation?, Never>?
+    var cont: CheckedContinuation<(latitude: Double, longitude: Double)?, Never>?
     func locationManager(_ m: CLLocationManager, didUpdateLocations l: [CLLocation]) {
-        cont?.resume(returning: l.last); cont = nil
+        if let c = l.last?.coordinate { cont?.resume(returning: (c.latitude, c.longitude)) }
+        else { cont?.resume(returning: nil) }
+        cont = nil
     }
     func locationManager(_ m: CLLocationManager, didFailWithError e: Error) {
         cont?.resume(returning: nil); cont = nil
@@ -161,6 +163,7 @@ final class PrayerEngine: ObservableObject {
             let name = (try? await reverseGeocode(lat: loc.latitude, lon: loc.longitude)) ?? locationName
             return ResolvedLoc(lat: loc.latitude, lon: loc.longitude, name: name)
         }
+        // (loc is a (latitude, longitude) tuple below)
         // IP fallback
         if let ip: IpLocate = try? await get(URL(string: "https://ipwho.is/")!),
            ip.success == true, let la = ip.latitude, let lo = ip.longitude {
@@ -172,7 +175,7 @@ final class PrayerEngine: ObservableObject {
 
     private var locationDelegate: LocationDelegate?
 
-    private func requestLocation() async -> CLLocation? {
+    private func requestLocation() async -> (latitude: Double, longitude: Double)? {
         await withCheckedContinuation { cont in
             let mgr = CLLocationManager()
             mgr.desiredAccuracy = kCLLocationAccuracyKilometer
