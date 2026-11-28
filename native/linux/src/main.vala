@@ -126,7 +126,7 @@ public class MainWindow : Adw.ApplicationWindow {
             return;
         }
         status_label.set_visible (false);
-        day_label.set_text (new DateTime ().format ("%A, %e %B %Y"));
+        day_label.set_text (new DateTime (new TimeZone (TimeZone.LOCAL)).format ("%A, %e %B %Y"));
         hijri_label.set_text ("%d %s %d AH".printf (p.hijri_day, p.hijri_month, p.hijri_year));
         location_label.set_text ("◎ " + p.location_name);
         weather_label.set_text (p.weather_enabled
@@ -154,7 +154,7 @@ public class MainWindow : Adw.ApplicationWindow {
     private void update_countdown () {
         var p = engine.payload;
         if (p == null) return;
-        long now_s = (int64) new DateTime ().to_unix ();
+        long now_s = (int64) new DateTime (new TimeZone (TimeZone.LOCAL)).to_unix ();
         long elapsed = now_s - p.updated_at / 1000;
         long left = p.next_seconds_left - elapsed;
         if (left < 0) left = 0;

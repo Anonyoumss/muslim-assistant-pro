@@ -154,7 +154,7 @@ private fun PrayerRow(name: String, time: String, rel: String, status: String) {
             Text(rel, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall,
                 color = if (isNext) MaterialTheme.colorScheme.onPrimary.copy(alpha = .85f)
                     else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-            Text(time, fontWeight = FontWeight.Bold, fontFeatureSettings = "tnum",
+            Text(time, style = MaterialTheme.typography.bodyLarge.merge(androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum")), fontWeight = FontWeight.Bold,
                 color = if (isNext) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface)
         }
     }

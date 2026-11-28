@@ -321,7 +321,7 @@ jobs:
       - name: Publish WinUI app
         working-directory: native/windows/MuslimAssistant.WinUI
         run: |
-          dotnet restore -r win-x64
+          dotnet restore
           dotnet publish -c Release -r win-x64 --no-restore -o publish
       - name: Package
         shell: pwsh
