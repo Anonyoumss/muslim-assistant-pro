@@ -21,6 +21,7 @@ public sealed partial class MainWindow : Window
 
     public MainWindow()
     {
+        InitializeComponent();
         var root = new Grid { Padding = new Thickness(20) };
         var col = new StackPanel { Spacing = 12 };
 
@@ -34,7 +35,6 @@ public sealed partial class MainWindow : Window
         dates.Children.Add(_hijri);
         header.Children.Add(dates);
 
-        var spacer = new Microsoft.UI.Xaml.Controls.Primitives.RelativePanel();
         _weather = new TextBlock { VerticalAlignment = VerticalAlignment.Top };
         _location = new TextBlock { VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(8, 0, 0, 0) };
         var refresh = new Button { Content = "↻", Padding = new Thickness(10) };
@@ -53,7 +53,7 @@ public sealed partial class MainWindow : Window
         {
             CornerRadius = new CornerRadius(28),
             Padding = new Thickness(18),
-            Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Color.FromArgb(255, 79, 70, 229))
+            Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Windows.UI.Color.FromArgb(255, 79, 70, 229))
         };
         var heroPanel = new StackPanel { Spacing = 6 };
         var heroTop = new StackPanel { Orientation = Orientation.Horizontal };
@@ -78,7 +78,7 @@ public sealed partial class MainWindow : Window
 
         col.Children.Add(new TextBlock { Text = "", Opacity = 0.6, FontSize = 11 });
 
-        root.Child = new ScrollViewer { Content = col };
+        root.Children.Add(new ScrollViewer { Content = col });
         Content = root;
         ExtendsContentIntoTitleBar = true;
 

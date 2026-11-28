@@ -66,7 +66,7 @@ public class PrayerEngine : Object {
             }
         }
 
-        var today = new DateTime (new TimeZone.local ()).format ("%d-%m-%Y");
+        var today = DateTime.new_now (new TimeZone.local ()).format ("%d-%m-%Y");
         var url = "https://api.aladhan.com/v1/timings/%s?latitude=%f&longitude=%f&method=%d&school=%d"
             .printf (today, lat, lon, method, school);
         var tj = yield fetch_json (url);
@@ -82,7 +82,7 @@ public class PrayerEngine : Object {
             tz = gm(gm(data,"meta"),"timezone").get_string ();
 
         string[] keys = { "Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha" };
-        var now = new DateTime (new TimeZone.local ());
+        var now = DateTime.new_now (new TimeZone.local ());
         var items = new Gee.ArrayList<PrayerRow> ();
         // store instants as epoch for status calc
         var instants = new int64[keys.length];
