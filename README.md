@@ -1,78 +1,126 @@
-# Prayer Clock — Prayer Times & Adhan
+# 🕌 Prayer Clock
 
-A modern, open-source prayer-times app suite: **web PWA**, **Android**, **iOS**,
-**macOS**, **Windows**, and **Linux** — with home-screen/desktop widgets and a
-Material 3 Expressive design language.
+**Live Islamic prayer times, countdown & weather — one codebase for every platform.**
 
-> Live prayer times (AlAdhan API), live weather (Open-Meteo), Hijri + Gregorian
-> dates, next-prayer countdown, per-prayer notifications and adhan audio.
-> All APIs are keyless — works out of the box.
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Platform](https://img.shields.io/badge/platform-Web%20%7C%20Android%20%7C%20iOS%20%7C%20macOS%20%7C%20Windows%20%7C%20Linux-brightgreen)](#)
+[![API](https://img.shields.io/badge/API-keyless-orange)](#)
+[![Flutter](https://img.shields.io/badge/Flutter-3.4%2B-02569B?logo=flutter)](https://flutter.dev)
 
-## Repository layout
+<p align="center">
+  <img src="web/icons/icon.svg" width="96" alt="Prayer Clock icon"/>
+</p>
 
-```
-web/                 Static PWA (Material 3 Expressive) — deploy anywhere
-flutter_app/         Flutter app: Android, iOS, macOS, Windows, Linux
-widgets/
-  ios/               SwiftUI WidgetKit extension (iOS + iOS-on-macOS)
-  macos/             SwiftUI WidgetKit extension (macOS)
-  android/           Kotlin RemoteViews home-screen widget
-.github/workflows/   Release CI (web + Android APK/AAB)
-scripts/             Helper build scripts
-```
+> A modern, open-source prayer-times suite inspired by *My Prayer* and *Al-Moslay* — rebuilt with a **Material 3 Expressive** design, true transparency, live weather, and home-screen widgets on every platform.
 
-## Quick start
+---
 
-### Web app (works today, zero build)
+## ✨ Features
+
+| | |
+|---|---|
+| 🕋 **All 6 prayers** | Fajr · Sunrise · Dhuhr · Asr · Maghrib · Isha — always visible |
+| ⏱️ **Live countdown** | Ticking `HH:MM:SS` to the next prayer, every second |
+| 📿 **Hijri + Gregorian** | Both calendars, ±2 day adjustment |
+| 🧮 **18 calculation methods** | MWL, ISNA, Umm al-Qura, Karachi, Gulf, Diyanet… |
+| 🌙 **Ramadan Isha +30** | Automatic with Umm al-Qura, toggleable elsewhere |
+| 📍 **Smart location** | GPS → IP fallback → manual city / lat-lon / timezone |
+| 🌦️ **Live weather** | Temp, feels-like, high/low, condition icon |
+| 🔔 **Adhan & notifications** | Per-prayer alerts, X-minutes-before reminders, custom audio |
+| 🎨 **Material 3 Expressive** | Pill badges, surface hierarchy, tabular numerals |
+| 🧩 **Widgets everywhere** | iOS · macOS · Android · (Web/Win/Linux via PWA) |
+
+---
+
+## 📱 Screenshots
+
+<!-- TODO: drop real screenshots into docs/screenshots/ and update these paths -->
+
+| Web / Desktop | Mobile |
+|---|---|
+| ![Web app](docs/screenshots/web.png) | ![Flutter app](docs/screenshots/mobile.png) |
+| *Material 3 Expressive PWA* | *Flutter — Android / iOS* |
+
+| Widget — iOS / macOS | Widget — Android |
+|---|---|
+| ![iOS widget](docs/screenshots/widget-ios.png) | ![Android widget](docs/screenshots/widget-android.png) |
+
+---
+
+## 🚀 Quick start
+
+### Web app — zero build, works today
 
 ```bash
 cd web
 python3 -m http.server 8080
-# open http://localhost:8080
+# → http://localhost:8080
 ```
 
-Or just open `web/index.html`. It's installable as a PWA.
+Or open `web/index.html` directly. Installable as a PWA (Add to Home Screen).
 
-### Flutter app
+### Flutter app — Android · iOS · macOS · Windows · Linux
 
 ```bash
 cd flutter_app
 flutter pub get
-flutter run            # pick a device/desktop target
+flutter run
 ```
 
-See `flutter_app/README.md` for per-platform build instructions.
+---
 
-## Features
+## 🗂️ Repository layout
 
-- All 6 prayers (Fajr, Sunrise, Dhuhr, Asr, Maghrib, Isha) with live
-  `in 2h 14m` / `Now` / `ago` statuses and a ticking next-prayer countdown
-- 18 AlAdhan calculation methods, Shafi'i/Hanafi Asr, high-latitude adjustment,
-  per-prayer offsets, Hijri ±2 days, Ramadan Isha +30
-- GPS (where available) + IP geolocation + manual city/lat-lon/timezone
-- Weather: temp, feels-like, high/low, condition (Open-Meteo, keyless)
-- Adhan & desktop notifications with pre-prayer reminders
-- Material 3 Expressive UI; dark/light themes
+```
+web/                  Static PWA — Material 3 Expressive (deploy anywhere)
+flutter_app/          Flutter app — all mobile + desktop platforms
+widgets/
+  ios/                SwiftUI WidgetKit extension (iOS + iOS-on-macOS)
+  macos/              SwiftUI WidgetKit extension (macOS, liquid-glass materials)
+  android/            Kotlin RemoteViews home-screen widget
+.github/workflows/    Release CI — web + Android APK/AAB on version tags
+```
 
-## Widgets
+## 🧩 Widgets
 
-- **iOS / macOS**: SwiftUI WidgetKit code in `widgets/ios` and `widgets/macos` —
-  drop into your Xcode widget extension target (see `widgets/README.md`).
-- **Android**: Kotlin `RemoteViews` widget in `widgets/android` — add to your
-  app module or build standalone (see `widgets/README.md`).
-- **Windows / Linux**: use the Flutter desktop app's tray/panel presence or
-  pin the PWA; native widgets are planned.
+- **iOS / macOS** — SwiftUI WidgetKit, App-Group shared data, `.containerBackground` materials for the liquid-glass look → `widgets/`
+- **Android** — `RemoteViews` + `AppWidgetProvider`, synced via `home_widget` → `widgets/android/`
+- **Windows / Linux** — pin the PWA or use the Flutter tray icon
 
-## Releases
+See [`widgets/README.md`](widgets/README.md) for drop-in instructions.
 
-GitHub Actions (`.github/workflows/release.yml`) builds:
+## 🔌 APIs (all keyless, no signup)
 
-- Web app → GitHub Pages / release artifact (zip)
-- Android → APK + AAB
+| Data | Provider |
+|---|---|
+| Prayer times + Hijri + date converter | [AlAdhan API](https://aladhan.com/prayer-times-api) |
+| Weather + city geocoding | [Open-Meteo](https://open-meteo.com) |
+| IP geolocation | ipwho.is → ipapi.co fallback |
+| Reverse geocoding | BigDataCloud |
 
-Tag a release (`git tag v1.0.0 && git push --tags`) to trigger builds.
-iOS/macOS/Windows/Linux artifacts require signing certs — see workflow comments.
+Offline: the last schedule + weather are cached locally.
 
-## License
+## 📦 Releases
 
-MIT
+Tag a version to trigger CI:
+
+```bash
+git tag v1.0.0 && git push --tags
+```
+
+GitHub Actions produces:
+
+- `prayer-clock-web-x.y.z.zip` — deploy to any static host
+- `app-*.apk` (per-ABI) + `app-release.aab` — Android
+
+iOS/macOS/Windows/Linux signed builds need certificates — scaffolded in the workflow.
+
+## ⚙️ Settings parity
+
+Calculation method · Asr school · high-latitude adjustment · Ramadan Isha ·
+DST mode · 12/24-h · Hijri ±2 · per-prayer offsets · notifications + adhan ·
+weather unit/interval · theme/accent · compact mode.
+
+## 📄 License
+
+[MIT](LICENSE)
