@@ -264,7 +264,6 @@ jobs:
           ./gradlew :app:assembleRelease :app:bundleRelease --no-daemon
       - uses: actions/upload-artifact@v4
         with:
-          retention-days: 14
           name: native-android
           retention-days: 14
           path: |
@@ -301,7 +300,6 @@ jobs:
           tar -czf ../../muslim-assistant-pro-linux-gtk-${{ env.VERSION }}.tar.gz -C pkg .
       - uses: actions/upload-artifact@v4
         with:
-          retention-days: 14
           name: native-linux
           retention-days: 14
           path: muslim-assistant-pro-linux-gtk-*.tar.gz
@@ -329,7 +327,6 @@ jobs:
           Compress-Archive -Path "$src/*" -DestinationPath "muslim-assistant-pro-windows-native-${{ env.VERSION }}.zip"
       - uses: actions/upload-artifact@v4
         with:
-          retention-days: 14
           name: native-windows
           retention-days: 14
           path: muslim-assistant-pro-windows-native-*.zip
@@ -361,7 +358,6 @@ jobs:
           cd pkg && zip -r ../muslim-assistant-pro-ios-native-unsigned.zip . && cd ..
       - uses: actions/upload-artifact@v4
         with:
-          retention-days: 14
           name: native-apple
           retention-days: 14
           path: muslim-assistant-pro-ios-native-unsigned.zip
