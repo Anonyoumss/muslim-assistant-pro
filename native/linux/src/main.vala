@@ -170,16 +170,122 @@ public class MainWindow : Adw.ApplicationWindow {
     private Gtk.Widget build_settings_page () {
         var page = new Gtk.Box (Gtk.Orientation.VERTICAL, 12);
         page.set_margin_start (16); page.set_margin_end (16); page.set_margin_top (16);
+        page.set_spacing (12);
+
         var back = new Gtk.Button ();
         back.label = "‹ Back";
+        back.add_css_class ("flat");
         back.clicked.connect (() => stack.set_visible_child_name ("main"));
         page.append (back);
+
         var title = new Gtk.Label ("Settings"); title.add_css_class ("title-1"); title.set_xalign (0);
         page.append (title);
-        var note = new Gtk.Label ("Full settings UI lands in the next milestone — method, location, offsets, adhan.");
-        note.set_xalign (0); note.set_wrap (true); note.add_css_class ("dim-label");
-        page.append (note);
+
+        var scroll = new Gtk.ScrolledWindow ();
+        scroll.set_vexpand (true);
+        scroll.set_policy (Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC);
+        var form = new Gtk.Box (Gtk.Orientation.VERTICAL, 14);
+        form.set_margin_bottom (24);
+
+        // ── Calculation method ──
+        form.append (section_label ("PRAYER CALCULATION"));
+        var method_store = new Gtk.StringList ();
+        foreach (var n in PrayerEngine.method_names) method_store.append (n);
+        var method_dd = new Gtk.DropDown ();
+        method_dd.set_model (method_store);
+        // select current method
+        for (int i = 0; i < PrayerEngine.method_ids.length; i++)
+            if (PrayerEngine.method_ids[i] == engine.get_method ()) { method_dd.set_selected (i); break; }
+        method_dd.notify["selected"].connect (() => {
+            int sel = method_dd.get_selected ();
+            if (sel >= 0) engine.set_method (PrayerEngine.method_ids[sel]);
+        });
+        form.append (field_row ("Method", method_dd));
+
+        var school_store = new Gtk.StringList ();
+        school_store.append ("Standard (Shafi, Maliki, Hanbali)");
+        school_store.append ("Hanafi");
+        var school_dd = new Gtk.DropDown ();
+        school_dd.set_model (school_store);
+        school_dd.set_selected (engine.get_school ());
+        school_dd.notify["selected"].connect (() => {
+            int sel = school_dd.get_selected ();
+            if (sel >= 0) engine.set_school (sel);
+        });
+        form.append (field_row ("Asr calculation", school_dd));
+
+        // ── Location ──
+        form.append (section_label ("LOCATION"));
+        var loc_status = new Gtk.Label ("");
+        loc_status.set_xalign (0); loc_status.add_css_class ("dim-label");
+        loc_status.set_wrap (true);
+        if (engine.has_manual_location ())
+            loc_status.set_text ("Using custom location: " + engine.manual_name_val ());
+        else
+            loc_status.set_text ("Auto-detected by IP. Enter coordinates to override.");
+        form.append (loc_status);
+
+        var lat_e = new Gtk.Entry (); lat_e.placeholder_text = "Latitude (e.g. 21.4225)";
+        var lon_e = new Gtk.Entry (); lon_e.placeholder_text = "Longitude (e.g. 39.8262)";
+        var name_e = new Gtk.Entry (); name_e.placeholder_text = "Location name (optional)";
+        if (engine.has_manual_location ()) {
+            lat_e.set_text (engine.manual_lat_val ().to_string ());
+            lon_e.set_text (engine.manual_lon_val ().to_string ());
+            name_e.set_text (engine.manual_name_val ());
+        }
+        form.append (field_row ("Latitude", lat_e));
+        form.append (field_row ("Longitude", lon_e));
+        form.append (field_row ("Name", name_e));
+
+        var loc_btns = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 8);
+        var apply_loc = new Gtk.Button (); apply_loc.label = "Apply location";
+        apply_loc.add_css_class ("suggested-action");
+        apply_loc.clicked.connect (() => {
+            double la = 0, lo = 0;
+            try { la = double.parse (lat_e.get_text ()); lo = double.parse (lon_e.get_text ()); }
+            catch { loc_status.set_text ("Invalid coordinates"); return; }
+            engine.set_manual_location (la, lo, name_e.get_text ());
+            loc_status.set_text ("Using custom location: " + name_e.get_text ());
+        });
+        var auto_loc = new Gtk.Button (); auto_loc.label = "Use auto-detect";
+        auto_loc.clicked.connect (() => {
+            engine.clear_manual_location ();
+            lat_e.set_text (""); lon_e.set_text (""); name_e.set_text ("");
+            loc_status.set_text ("Auto-detected by IP.");
+        });
+        loc_btns.append (apply_loc); loc_btns.append (auto_loc);
+        form.append (loc_btns);
+
+        // ── Weather ──
+        form.append (section_label ("WEATHER"));
+        var wx_row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 12);
+        var wx_lbl = new Gtk.Label ("Show weather"); wx_lbl.set_xalign (0); wx_lbl.set_hexpand (true);
+        var wx_sw = new Gtk.Switch ();
+        wx_sw.set_active (engine.get_weather_enabled ());
+        wx_sw.notify["active"].connect (() => engine.set_weather_enabled (wx_sw.active));
+        wx_row.append (wx_lbl); wx_row.append (wx_sw);
+        form.append (wx_row);
+
+        scroll.set_child (form);
+        page.append (scroll);
         return page;
+    }
+
+    private Gtk.Label section_label (string text) {
+        var l = new Gtk.Label (text);
+        l.add_css_class ("caption");
+        l.add_css_class ("bold");
+        l.set_xalign (0);
+        return l;
+    }
+
+    private Gtk.Widget field_row (string label_text, Gtk.Widget control) {
+        var row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 12);
+        var lbl = new Gtk.Label (label_text);
+        lbl.set_xalign (0); lbl.set_width_chars (16);
+        control.set_hexpand (true);
+        row.append (lbl); row.append (control);
+        return row;
     }
 }
 

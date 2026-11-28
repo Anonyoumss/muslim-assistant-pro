@@ -3,7 +3,7 @@ name: Deploy web app to GitHub Pages
 on:
   push:
     branches: [master, main]
-    paths: ["web/**", ".github/workflows/pages.yml"]
+    paths: ["web/**", "flutter_app/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -22,6 +22,20 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Build Flutter web variant
+        working-directory: flutter_app
+        run: |
+          flutter create --org com.muslimassistant --project-name muslim_assistant_pro --platforms web .
+          flutter pub get
+          flutter build web --release --base-href /muslim-assistant-pro/flutter/
+      - name: Stage Flutter web under /flutter/
+        run: |
+          mkdir -p web/flutter
+          cp -r flutter_app/build/web/* web/flutter/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

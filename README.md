@@ -6,8 +6,9 @@
 
 **Live Islamic prayer times, countdowns, Hijri calendar & weather — one codebase for every platform.**
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![License: Unlicense](https://img.shields.io/badge/License-Unlicense-blue.svg)](LICENSE)
 [![Web](https://img.shields.io/badge/web-PWA%20%C2%B7%20GitHub%20Pages-4285F4?logo=googlechrome&logoColor=white)](https://anonyoumss.github.io/muslim-assistant-pro/)
+[![Flutter web](https://img.shields.io/badge/web-Flutter%20build-02569B?logo=flutter&logoColor=white)](https://anonyoumss.github.io/muslim-assistant-pro/flutter/)
 [![Flutter](https://img.shields.io/badge/app-Flutter%203-02569B?logo=flutter&logoColor=white)](flutter_app/)
 [![Android](https://img.shields.io/badge/Android-APK%20%2B%20AAB-3DDC84?logo=android&logoColor=white)](#releases)
 [![Apple](https://img.shields.io/badge/iOS%20%26%20macOS-WidgetKit-black?logo=apple)](widgets/)
@@ -60,9 +61,14 @@ adhan notifications, and **native home-screen widgets on every platform**.
 
 ### 🌐 Web app — instant, no install
 
-Deployed on **GitHub Pages**: https://anonyoumss.github.io/muslim-assistant-pro/
+Two web builds are deployed on **GitHub Pages**:
 
-Or run locally:
+- **Native-quality PWA** (vanilla JS, Material 3 Expressive):
+  https://anonyoumss.github.io/muslim-assistant-pro/
+- **Flutter web build** (same Flutter codebase as the mobile apps):
+  https://anonyoumss.github.io/muslim-assistant-pro/flutter/
+
+Or run the PWA locally:
 
 ```bash
 cd web && python3 -m http.server 8080
@@ -75,10 +81,21 @@ Installable PWA — "Add to Home Screen" gives you an app icon + offline support
 Download `muslim-assistant-pro-*-release.apk` (per-ABI) or the `.aab` from
 [Releases](https://github.com/Anonyoumss/muslim-assistant-pro/releases).
 
-### 🖥️ Windows / Linux / macOS / iOS
+### 🖥️ Native desktop & mobile apps
 
-See [Releases](https://github.com/Anonyoumss/muslim-assistant-pro/releases) —
-`.zip`/`.dmg` (macOS), `.tar.gz` + `.deb` (Linux), `.zip` (Windows), unsigned
+Each platform also ships a **true native app** (not a webview):
+
+| Platform | App | UI toolkit |
+|---|---|---|
+| Android | Kotlin + Jetpack Compose + Glance widget | Material 3 Expressive |
+| iOS / macOS | SwiftUI + WidgetKit | Liquid Glass |
+| Windows | WinUI 3 (C#) | Windows App SDK |
+| Linux | GTK4 + libadwaita (Vala) | GNOME HIG |
+
+Plus the original **Flutter** build as an alternative on every platform.
+
+Download from [Releases](https://github.com/Anonyoumss/muslim-assistant-pro/releases) —
+`.zip`/`.dmg` (macOS), `.tar.gz` (Linux), `.zip` (Windows), unsigned
 `.zip` (iOS `.app`). Signed builds require maintainer certificates — see
 [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -96,7 +113,11 @@ See [Releases](https://github.com/Anonyoumss/muslim-assistant-pro/releases) —
 | Layer | Tech |
 |---|---|
 | Web app | Vanilla HTML/CSS/JS PWA, Material 3 Expressive, service worker |
-| Mobile/desktop app | Flutter 3 (Material 3), `http`, `shared_preferences`, `home_widget` |
+| Mobile/desktop app | Flutter 3 (Material 3), `http`, `shared_preferences` |
+| Native Android | Kotlin + Jetpack Compose (Material 3) + Glance widget + WorkManager |
+| Native Apple | SwiftUI + WidgetKit, App Group shared storage |
+| Native Windows | WinUI 3 / Windows App SDK 2.7 |
+| Native Linux | Vala + GTK4 + libadwaita, libsoup-3.0 |
 | Apple widgets | SwiftUI + WidgetKit, `.containerBackground` liquid glass |
 | Android widget | Kotlin `AppWidgetProvider` + `RemoteViews` |
 | APIs | AlAdhan (prayer/Hijri), Open-Meteo (weather/geocoding), ipwho.is/ipapi.co, BigDataCloud |
@@ -111,9 +132,18 @@ No accounts, no API keys, no tracking. Prayer times & Hijri from
 ## 🤝 Contributing
 
 PRs welcome — see **[CONTRIBUTING.md](CONTRIBUTING.md)** for setup, code style,
-API rules, and the release process. Roadmap ideas: Windows/Linux native widgets,
-localization/RTL, Qibla (opt-in), signed releases.
+API rules, and the release process.
+
+**Reviews & ideas:** open a [Discussion](https://github.com/Anonyoumss/muslim-assistant-pro/discussions)
+or use the **Review / feedback** issue template — bug reports and feature
+requests have their own templates too.
+
+Roadmap: Windows/Linux desktop widgets, localization/RTL, Qibla (opt-in),
+signed store releases.
+
+This project is dedicated to the public domain — fork it, ship it, modify it,
+no strings attached.
 
 ## 📄 License
 
-[MIT](LICENSE) © Muslim Assistant Pro contributors
+[Unlicense](LICENSE) © Muslim Assistant Pro contributors

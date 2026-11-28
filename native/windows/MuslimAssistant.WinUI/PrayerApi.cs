@@ -76,11 +76,11 @@ public static class PrayerApi
         [property: JsonPropertyName("latitude")] double? Lat,
         [property: JsonPropertyName("longitude")] double? Lon);
 
-    public static async Task<(double lat, double lon)?> IpLocateAsync()
+    public static async Task<(double lat, double lon, string? city)?> IpLocateAsync()
     {
         try {
             var r = await Http.GetFromJsonAsync<IpLocate>("https://ipwho.is/", JsonOpts);
-            if (r is { Success: true, Lat: { } la, Lon: { } lo }) return (la, lo);
+            if (r is { Success: true, Lat: { } la, Lon: { } lo }) return (la, lo, r.City);
         } catch { }
         return null;
     }

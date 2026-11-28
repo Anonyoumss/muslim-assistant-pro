@@ -35,10 +35,80 @@ public class PrayerEngine : Object {
     private Soup.Session session;
     private int method = 3;
     private int school = 0;
+    private bool manual_location = false;
+    private double manual_lat = 21.4225;
+    private double manual_lon = 39.8262;
+    private string manual_name = "";
+    private bool weather_enabled = true;
+    private File settings_file;
+
+    public static string[] method_names = {
+        "Shia Ithna-Ashari", "Univ. Islamic Sciences Karachi", "ISNA",
+        "Muslim World League", "Umm al-Qura", "Egypt", "Univ. Tehran",
+        "Gulf Region", "Kuwait", "Qatar", "Singapore", "France",
+        "Turkey", "Russia", "Dubai", "JAKIM", "Tunisia", "Algeria"
+    };
+    public static int[] method_ids = { 0,1,2,3,4,5,7,8,9,10,11,12,13,14,16,17,18,19 };
 
     public PrayerEngine () {
         session = new Soup.Session ();
+        load_settings ();
     }
+
+    private void load_settings () {
+        settings_file = File.new_for_path (
+            Environment.get_user_config_dir () + "/muslim-assistant-pro/settings.conf");
+        if (!settings_file.query_exists ()) return;
+        var kc = new KeyFile ();
+        try { kc.load_from_file (settings_file.get_path (), null); } catch { return; }
+        method = kc.get_integer ("prayer", "method", 3);
+        school = kc.get_integer ("prayer", "school", 0);
+        manual_location = kc.get_boolean ("location", "manual", false);
+        manual_lat = kc.get_double ("location", "lat", 21.4225);
+        manual_lon = kc.get_double ("location", "lon", 39.8262);
+        manual_name = kc.get_string ("location", "name") ?? "";
+        weather_enabled = kc.get_boolean ("weather", "enabled", true);
+    }
+
+    private void save_settings () {
+        if (settings_file == null) return;
+        var kc = new KeyFile ();
+        kc.set_integer ("prayer", "method", method);
+        kc.set_integer ("prayer", "school", school);
+        kc.set_boolean ("location", "manual", manual_location);
+        kc.set_double ("location", "lat", manual_lat);
+        kc.set_double ("location", "lon", manual_lon);
+        kc.set_string ("location", "name", manual_name);
+        kc.set_boolean ("weather", "enabled", weather_enabled);
+        try {
+            kc.save_to_file (settings_file.get_path ());
+        } catch (Error e) { warning ("settings save: %s", e.message); }
+    }
+
+    public void set_method (int id) { method = id; save_settings (); refresh (); }
+    public void set_school (int s) { school = s; save_settings (); refresh (); }
+    public void set_weather_enabled (bool on) { weather_enabled = on; save_settings (); refresh (); }
+    public bool get_weather_enabled () { return weather_enabled; }
+    public int get_method () { return method; }
+    public int get_school () { return school; }
+
+    public void set_manual_location (double lat, double lon, string name) {
+        manual_lat = lat; manual_lon = lon; manual_name = name;
+        manual_location = true;
+        save_settings ();
+        refresh ();
+    }
+
+    public void clear_manual_location () {
+        manual_location = false;
+        save_settings ();
+        refresh ();
+    }
+
+    public bool has_manual_location () { return manual_location; }
+    public double manual_lat_val () { return manual_lat; }
+    public double manual_lon_val () { return manual_lon; }
+    public string manual_name_val () { return manual_name; }
 
     public async void refresh () {
         try {
@@ -54,7 +124,11 @@ public class PrayerEngine : Object {
         // Location: manual settings (GSettings would go here) else IP geolocation
         double lat = 21.4225, lon = 39.8262;
         string loc_name = "Makkah";
-        var ip = yield fetch_json ("https://ipwho.is/");
+        if (manual_location) {
+            lat = manual_lat; lon = manual_lon;
+            loc_name = manual_name != "" ? manual_name : "Custom location";
+        }
+        var ip = manual_location ? null : yield fetch_json ("https://ipwho.is/");
         if (ip != null) {
             var ok = gm(ip,"success");
             if (ok != null && ok.get_boolean () &&
@@ -139,10 +213,10 @@ public class PrayerEngine : Object {
         }
 
         // weather
-        bool wx_on = true; string wx_label = ""; double wx_temp = 0;
-        var wj = yield fetch_json (
+        bool wx_on = weather_enabled; string wx_label = ""; double wx_temp = 0;
+        var wj = wx_on ? yield fetch_json (
             "https://api.open-meteo.com/v1/forecast?latitude=%f&longitude=%f&current=temperature_2m,weather_code&temperature_unit=celsius&timezone=auto"
-            .printf (lat, lon));
+            .printf (lat, lon)) : null;
         if (wj != null && gm(wj,"current") != null) {
             var cur = gm(wj,"current");
             wx_temp = gm(cur,"temperature_2m") != null ? gm(cur,"temperature_2m").get_double () : 0;
