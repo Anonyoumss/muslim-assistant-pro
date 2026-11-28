@@ -4,10 +4,10 @@
 using Gee;
 
 public class PrayerRow : Object {
-    public string key { get; construct; }
-    public string time { get; construct; }
-    public string status { get; construct; }
-    public string rel { get; construct; }
+    public string key { get; set; default = ""; }
+    public string time { get; set; default = ""; }
+    public string status { get; set; default = ""; }
+    public string rel { get; set; default = ""; }
 }
 
 public class Payload : Object {
@@ -16,7 +16,7 @@ public class Payload : Object {
     public int hijri_day { get; set; default = 1; }
     public string hijri_month { get; set; default = ""; }
     public int hijri_year { get; set; default = 1447; }
-    public PrayerRow[] prayers { get; set; default = {}; }
+    public Gee.List<PrayerRow> prayers { get; set; default = null; }
     public string next_key { get; set; default = ""; }
     public string next_time { get; set; default = ""; }
     public int64 next_seconds_left { get; set; default = 0; }
@@ -103,13 +103,13 @@ public class PrayerEngine : Object {
             var dt = new DateTime.local (now.get_year (), now.get_month (), now.get_day_of_month (), h, m, 0.0);
             instants[n] = dt.to_unix ();
             times[n] = hm;
-            items.add (new PrayerRow (key: k, time: hm, status: "past", rel: ""));
+            items.add (new PrayerRow () { key = k, time = hm, status = "past", rel = "" });
             n++;
         }
         if (n == 0) throw new FileError.FAILED ("empty timings");
 
         // statuses
-        long now_s = now.to_unix ();
+        int64 now_s = now.to_unix ();
         int next_idx = -1;
         for (int i = 0; i < n; i++) if (instants[i] > now_s) { next_idx = i; break; }
         bool tomorrow = next_idx < 0;
@@ -154,9 +154,7 @@ public class PrayerEngine : Object {
         p.location_name = loc_name;
         p.method = method_name (method);
         p.hijri_day = hd; p.hijri_month = hmonth; p.hijri_year = hy;
-        var parr = new PrayerRow[items.size];
-        items.read_array (parr);
-        p.prayers = parr;
+        p.prayers = items;
         var nirow = items.get (ni);
         p.next_key = nirow.key;
         p.next_time = nirow.time;

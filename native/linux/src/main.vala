@@ -29,7 +29,7 @@ public class MainWindow : Adw.ApplicationWindow {
         var refresh_btn = new Gtk.Button ();
         refresh_btn.icon_name = "view-refresh-symbolic";
         refresh_btn.add_css_class ("flat");
-        refresh_btn.connect ("clicked", () => engine.refresh ());
+        refresh_btn.clicked.connect (() => engine.refresh ());
         header.pack_end (refresh_btn);
 
         var menu_btn = new Gtk.MenuButton ();
@@ -40,11 +40,11 @@ public class MainWindow : Adw.ApplicationWindow {
         var b_refresh = new Gtk.Button ();
         b_refresh.label = "↻ Refresh now";
         b_refresh.set_halign (Gtk.Align.FILL);
-        b_refresh.connect ("clicked", () => { pop.hide (); engine.refresh (); });
+        b_refresh.clicked.connect (() => { pop.hide (); engine.refresh (); });
         var b_settings = new Gtk.Button ();
         b_settings.label = "⚙ Settings";
         b_settings.set_halign (Gtk.Align.FILL);
-        b_settings.connect ("clicked", () => { pop.hide (); stack.set_visible_child_name ("settings"); });
+        b_settings.clicked.connect (() => { pop.hide (); stack.set_visible_child_name ("settings"); });
         pop_box.append (b_refresh); pop_box.append (b_settings);
         pop.set_child (pop_box);
         menu_btn.set_popover (pop);
@@ -129,7 +129,7 @@ public class MainWindow : Adw.ApplicationWindow {
             return;
         }
         status_label.set_visible (false);
-        day_label.set_text (DateTime.new_now (new TimeZone.local ()).format ("%A, %e %B %Y"));
+        day_label.set_text (new DateTime.now_local ().format ("%A, %e %B %Y"));
         hijri_label.set_text ("%d %s %d AH".printf (p.hijri_day, p.hijri_month, p.hijri_year));
         location_label.set_text ("◎ " + p.location_name);
         weather_label.set_text (p.weather_enabled
@@ -157,7 +157,7 @@ public class MainWindow : Adw.ApplicationWindow {
     private void update_countdown () {
         var p = engine.payload;
         if (p == null) return;
-        long now_s = (int64) DateTime.new_now (new TimeZone.local ()).to_unix ();
+        long now_s = (int64) new DateTime.now_local ().to_unix ();
         long elapsed = now_s - p.updated_at / 1000;
         long left = p.next_seconds_left - elapsed;
         if (left < 0) left = 0;
@@ -172,7 +172,7 @@ public class MainWindow : Adw.ApplicationWindow {
         page.set_margin_start (16); page.set_margin_end (16); page.set_margin_top (16);
         var back = new Gtk.Button ();
         back.label = "‹ Back";
-        back.connect ("clicked", () => stack.set_visible_child_name ("main"));
+        back.clicked.connect (() => stack.set_visible_child_name ("main"));
         page.append (back);
         var title = new Gtk.Label ("Settings"); title.add_css_class ("title-1"); title.set_xalign (0);
         page.append (title);
