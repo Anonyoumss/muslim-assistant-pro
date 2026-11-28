@@ -162,7 +162,7 @@ public class MainWindow : Adw.ApplicationWindow {
         int64 left = p.next_seconds_left - elapsed;
         if (left < 0) left = 0;
         int64 h = left / 3600, m = (left % 3600) / 60, s = left % 60;
-        countdown.set_text ("%02ld:%02ld:%02ld".printf (h, m, s));
+        countdown.set_text ("%02ld:%02ld:%02ld".printf ((long) h, (long) m, (long) s));
         next_name.set_text (p.next_key);
         next_time.set_text (p.next_time);
     }

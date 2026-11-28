@@ -190,8 +190,8 @@ public class PrayerEngine : Object {
         int64 a = diff_s < 0 ? -diff_s : diff_s;
         int64 m = a / 60, h = m / 60;
         if (diff_s >= 0)
-            return h > 0 ? "in %ldh %ldm".printf (h, m % 60) : "in %ldm".printf ((m % 60 > 1 ? m % 60 : 1));
-        return h > 0 ? "%ldh %ldm ago".printf (h, m % 60) : "%ldm ago".printf ((m % 60 > 1 ? m % 60 : 1));
+            return h > 0 ? "in %ldh %ldm".printf ((long) h, (long) (m % 60)) : "in %ldm".printf ((long) (m % 60 > 1 ? m % 60 : 1));
+        return h > 0 ? "%ldh %ldm ago".printf ((long) h, (long) (m % 60)) : "%ldm ago".printf ((long) (m % 60 > 1 ? m % 60 : 1));
     }
 
     private static string wx_label_for (int64 code) {
