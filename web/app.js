@@ -77,9 +77,13 @@ async function gpsLocate(){
   });
 }
 /* Timezone helpers — prayer times are wall-clock in the *location's* tz */
+function safeTz(tz){
+  try{ new Intl.DateTimeFormat("en-US",{timeZone:tz}); return tz; }
+  catch(e){ return Intl.DateTimeFormat().resolvedOptions().timeZone; }
+}
 function tzParts(date,tz){
   const p={};
-  new Intl.DateTimeFormat("en-US",{timeZone:tz,year:"numeric",month:"2-digit",
+  new Intl.DateTimeFormat("en-US",{timeZone:safeTz(tz),year:"numeric",month:"2-digit",
     day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false})
     .formatToParts(date).forEach(x=>{if(x.type!=="literal")p[x.type]=x.value;});
   return p;
@@ -114,7 +118,7 @@ async function resolveLocation(){
 
 /* ---------- prayer times ---------- */
 async function fetchPrayers(loc){
-  const tz = state.tz || S.tz || Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const tz = safeTz(state.tz || S.tz || Intl.DateTimeFormat().resolvedOptions().timeZone);
   const now=new Date(), np=tzParts(now,tz);
   const ds=`${p2(np.day)}-${p2(np.month)}-${np.year}`;
   let url=`https://api.aladhan.com/v1/timings/${ds}?latitude=${loc.lat}&longitude=${loc.lon}`+
@@ -160,7 +164,7 @@ function updateClock(){
   if(!state.prayers.length){ tickCountdown(); return; }
 
   const items=state.prayers.map(p=>{
-    const tz=state.tz||Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const tz=safeTz(state.tz||Intl.DateTimeFormat().resolvedOptions().timeZone);
     const d=p.time?instantFor(tz,p.time):null;
     let it={...p,dateObj:d,status:"past",rel:""};
     if(d){const diff=d.getTime()-nowMs;

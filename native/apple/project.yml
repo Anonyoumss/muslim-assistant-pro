@@ -1,0 +1,48 @@
+name: MuslimAssistantPro
+options:
+  bundleIdPrefix: com.muslimassistant.pro
+  deploymentTarget:
+    iOS: "17.0"
+    macOS: "14.0"
+targets:
+  MuslimAssistant:
+    type: application
+    platform: iOS
+    sources: [MuslimAssistant, Shared]
+    info:
+      path: MuslimAssistant/Info.plist
+    entitlements:
+      path: MuslimAssistant/MuslimAssistant.entitlements
+    dependencies:
+      - target: MuslimAssistantWidget
+        embed: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.muslimassistant.pro.app
+        SWIFT_VERSION: "5.9"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGN_ENTITLEMENTS: MuslimAssistant/MuslimAssistant.entitlements
+        GENERATE_INFOPLIST_FILE: NO
+  MuslimAssistantWidget:
+    type: app-extension
+    platform: iOS
+    sources: [MuslimAssistantWidget, Shared]
+    info:
+      path: MuslimAssistantWidget/Info.plist
+    entitlements:
+      path: MuslimAssistantWidget/MuslimAssistantWidget.entitlements
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.muslimassistant.pro.app.widget
+        SWIFT_VERSION: "5.9"
+        GENERATE_INFOPLIST_FILE: NO
+schemes:
+  MuslimAssistant:
+    build:
+      targets:
+        MuslimAssistant: all
+        MuslimAssistantWidget: all
+    run:
+      config: Debug
+    archive:
+      config: Release

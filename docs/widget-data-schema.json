@@ -1,0 +1,70 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Muslim Assistant Pro widget payload",
+  "type": "object",
+  "required": ["schemaVersion", "updatedAt", "location", "hijri", "method", "prayers", "nextPrayer", "weather"],
+  "properties": {
+    "schemaVersion": {"const": 1},
+    "updatedAt": {"type": "integer"},
+    "location": {
+      "type": "object",
+      "required": ["name", "lat", "lon", "timezone"],
+      "properties": {
+        "name": {"type": "string"},
+        "lat": {"type": "number"},
+        "lon": {"type": "number"},
+        "timezone": {"type": "string", "description": "IANA tz, e.g. Asia/Riyadh"}
+      }
+    },
+    "hijri": {
+      "type": "object",
+      "required": ["day", "month", "monthNum", "year"],
+      "properties": {
+        "day": {"type": "integer"},
+        "month": {"type": "string"},
+        "monthNum": {"type": "integer", "minimum": 1, "maximum": 12},
+        "year": {"type": "integer"},
+        "monthDays": {"type": "integer"}
+      }
+    },
+    "method": {"type": "string"},
+    "prayers": {
+      "type": "array",
+      "minItems": 6,
+      "maxItems": 6,
+      "items": {
+        "type": "object",
+        "required": ["key", "time", "status", "rel"],
+        "properties": {
+          "key": {"enum": ["Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha"]},
+          "time": {"type": "string", "pattern": "^\\d{2}:\\d{2}$"},
+          "status": {"enum": ["past", "active", "next", "upcoming"]},
+          "rel": {"type": "string"}
+        }
+      }
+    },
+    "nextPrayer": {
+      "type": "object",
+      "required": ["key", "time", "secondsLeft"],
+      "properties": {
+        "key": {"type": "string"},
+        "time": {"type": "string"},
+        "secondsLeft": {"type": "integer", "minimum": 0}
+      }
+    },
+    "weather": {
+      "type": "object",
+      "required": ["enabled"],
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "code": {"type": "integer"},
+        "label": {"type": "string"},
+        "temp": {"type": "number"},
+        "feels": {"type": "number"},
+        "high": {"type": "number"},
+        "low": {"type": "number"},
+        "unit": {"enum": ["celsius", "fahrenheit"]}
+      }
+    }
+  }
+}

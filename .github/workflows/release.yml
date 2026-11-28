@@ -28,6 +28,7 @@ jobs:
           zip -r ../muslim-assistant-pro-web-${{ env.VERSION }}.zip . -x '.*'
       - uses: actions/upload-artifact@v4
         with:
+          retention-days: 14
           name: web
           path: muslim-assistant-pro-web-*.zip
       - name: GitHub Release
@@ -59,6 +60,7 @@ jobs:
           flutter build appbundle --release
       - uses: actions/upload-artifact@v4
         with:
+          retention-days: 14
           name: android
           path: |
             flutter_app/build/app/outputs/flutter-apk/*.apk
@@ -97,6 +99,7 @@ jobs:
       #   - run: candle/wix build an .wxs wrapping the Release folder
       - uses: actions/upload-artifact@v4
         with:
+          retention-days: 14
           name: windows
           path: muslim-assistant-pro-windows-*.zip
       - name: GitHub Release
@@ -153,6 +156,7 @@ jobs:
           dpkg-deb --build deb muslim-assistant-pro-linux-${{ env.VERSION }}.deb
       - uses: actions/upload-artifact@v4
         with:
+          retention-days: 14
           name: linux
           path: |
             flutter_app/muslim-assistant-pro-linux-*.tar.gz
@@ -191,6 +195,7 @@ jobs:
       # Signed/notarized builds: add Apple cert secrets (see docs in widgets/README.md)
       - uses: actions/upload-artifact@v4
         with:
+          retention-days: 14
           name: macos
           path: |
             muslim-assistant-pro-macos-*.dmg
@@ -228,6 +233,7 @@ jobs:
       #   IOS_CERTIFICATE, IOS_CERTIFICATE_PASSWORD, IOS_PROVISIONING_PROFILE
       - uses: actions/upload-artifact@v4
         with:
+          retention-days: 14
           name: ios
           path: flutter_app/muslim-assistant-pro-ios-unsigned.zip
       - name: GitHub Release
@@ -235,6 +241,135 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: flutter_app/muslim-assistant-pro-ios-unsigned.zip
+
+  # ─────────── Native Android (Kotlin + Compose M3 + Glance widget) ───────────
+  native-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Install Gradle
+        run: |
+          curl -sL https://services.gradle.org/distributions/gradle-8.10.2-bin.zip -o /tmp/gradle.zip
+          unzip -q /tmp/gradle.zip -d /tmp && sudo ln -s /tmp/gradle-8.10.2/bin/gradle /usr/local/bin/gradle
+      - name: Build release APK + AAB
+        working-directory: native/android
+        env:
+          ANDROID_HOME: ${{ env.ANDROID_HOME }}
+        run: |
+          gradle wrapper --gradle-version 8.10.2
+          ./gradlew :app:assembleRelease :app:bundleRelease --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          retention-days: 14
+          name: native-android
+          retention-days: 14
+          path: |
+            native/android/app/build/outputs/apk/release/*.apk
+            native/android/app/build/outputs/bundle/release/*.aab
+      - name: GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            native/android/app/build/outputs/apk/release/*.apk
+            native/android/app/build/outputs/bundle/release/*.aab
+
+  # ─────────── Native Linux (GTK4 + libadwaita, Vala) ───────────
+  native-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install GTK toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y valac libgtk-4-dev libadwaita-1-dev libsoup-3.0-dev libjson-glib-dev meson ninja-build
+      - name: Build
+        working-directory: native/linux
+        run: |
+          meson setup build --prefix=/usr
+          ninja -C build
+          DESTDIR=$PWD/dist ninja -C build install
+      - name: Package tarball
+        working-directory: native/linux
+        run: |
+          mkdir -p pkg
+          cp -r dist/usr/* pkg/
+          tar -czf ../../muslim-assistant-pro-linux-gtk-${{ env.VERSION }}.tar.gz -C pkg .
+      - uses: actions/upload-artifact@v4
+        with:
+          retention-days: 14
+          name: native-linux
+          retention-days: 14
+          path: muslim-assistant-pro-linux-gtk-*.tar.gz
+      - name: GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: muslim-assistant-pro-linux-gtk-*.tar.gz
+
+  # ─────────── Native Windows (WinUI 3) ───────────
+  native-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Build WinUI app
+        working-directory: native/windows/MuslimAssistant.WinUI
+        run: dotnet build -c Release -r win-x64
+      - name: Package
+        shell: pwsh
+        run: |
+          $src = "native/windows/MuslimAssistant.WinUI/bin/x64/Release/net8.0-windows10.0.19041.0/win-x64/publish"
+          Compress-Archive -Path "$src/*" -DestinationPath "muslim-assistant-pro-windows-native-${{ env.VERSION }}.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          retention-days: 14
+          name: native-windows
+          retention-days: 14
+          path: muslim-assistant-pro-windows-native-*.zip
+      - name: GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: muslim-assistant-pro-windows-native-*.zip
+
+  # ─────────── Native Apple (SwiftUI + WidgetKit, unsigned) ───────────
+  native-apple:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate project + build iOS app (unsigned)
+        working-directory: native/apple
+        run: |
+          xcodegen generate
+          xcodebuild -project MuslimAssistantPro.xcodeproj -scheme MuslimAssistant \
+            -configuration Release -destination 'generic/platform=iOS' \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+      - name: Package .app
+        run: |
+          APP=$(find native/apple/build -name "MuslimAssistant.app" -path "*Release-iphoneos*" | head -1)
+          if [ -z "$APP" ]; then APP=$(find native/apple/build -name "MuslimAssistant.app" | head -1); fi
+          mkdir -p pkg && cp -R "$APP" pkg/
+          cd pkg && zip -r ../muslim-assistant-pro-ios-native-unsigned.zip . && cd ..
+      - uses: actions/upload-artifact@v4
+        with:
+          retention-days: 14
+          name: native-apple
+          retention-days: 14
+          path: muslim-assistant-pro-ios-native-unsigned.zip
+      - name: GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: muslim-assistant-pro-ios-native-unsigned.zip
 
   # ─────────── Widgets sanity check (source lint only) ───────────
   widgets-check:
