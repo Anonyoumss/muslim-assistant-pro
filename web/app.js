@@ -32,7 +32,11 @@ function save(){ localStorage.setItem("pc-settings", JSON.stringify(S)); }
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2,"0");
 const p2 = n => ("0"+n).slice(-2);
-function httpGet(url){ return fetch(url).then(r=>r.json()); }
+function httpGet(url){
+  const c=new AbortController(); const t=setTimeout(()=>c.abort(),9000);
+  return fetch(url,{signal:c.signal}).then(r=>{if(!r.ok)throw new Error("HTTP "+r.status);return r.json();})
+    .finally(()=>clearTimeout(t));
+}
 function latinDigits(s){ return (s||"").replace(/[٠-٩۰-۹]/g, d=>"٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹".indexOf(d)%10); }
 
 function fmtTime(hhmm){
@@ -48,8 +52,6 @@ function relText(diffMs){
   if(diffMs>=0) return h>0?`in ${h}h ${m%60}m`:`in ${Math.max(m%60,1)}m`;
   return h>0?`${h}h ${m%60}m ago`:`${Math.max(m%60,1)}m ago`;
 }
-function parseHM(s){ if(!s) return null; const [h,m]=s.split(":").map(Number); const d=new Date(); d.setHours(h,m,0,0); return d; }
-
 /* ---------- location ---------- */
 async function detectLocation(){
   try{
@@ -64,11 +66,33 @@ async function detectLocation(){
 }
 async function gpsLocate(){
   if(!navigator.geolocation) return null;
+  try{
+    const st=await navigator.permissions.query({name:"geolocation"});
+    if(st.state==="denied") return null;
+  }catch(e){}
   return new Promise(res=>{
     navigator.geolocation.getCurrentPosition(
       p=>res({lat:p.coords.latitude, lon:p.coords.longitude, src:"gps"}),
-      ()=>res(null), {timeout:8000, maximumAge:300000});
+      ()=>res(null), {timeout:6000, maximumAge:300000});
   });
+}
+/* Timezone helpers — prayer times are wall-clock in the *location's* tz */
+function tzParts(date,tz){
+  const p={};
+  new Intl.DateTimeFormat("en-US",{timeZone:tz,year:"numeric",month:"2-digit",
+    day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false})
+    .formatToParts(date).forEach(x=>{if(x.type!=="literal")p[x.type]=x.value;});
+  return p;
+}
+function tzOffsetMs(tz,date){
+  const p=tzParts(date,tz);
+  const asUTC=Date.UTC(+p.year,+p.month-1,+p.day,(+p.hour)%24,+p.minute,+p.second);
+  return asUTC-Math.floor(date.getTime()/1000)*1000;
+}
+function instantFor(tz,hhmm){
+  const p=tzParts(new Date(),tz), [H,M]=hhmm.split(":").map(Number);
+  const guess=Date.UTC(+p.year,+p.month-1,+p.day,H,M);
+  return new Date(guess-tzOffsetMs(tz,new Date(guess)));
 }
 async function resolveLocation(){
   if(S.locationMode==="manual" && S.lat && S.lon){
@@ -90,14 +114,16 @@ async function resolveLocation(){
 
 /* ---------- prayer times ---------- */
 async function fetchPrayers(loc){
-  const now=new Date();
-  const ds=`${p2(now.getDate())}-${p2(now.getMonth()+1)}-${now.getFullYear()}`;
+  const tz = state.tz || S.tz || Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const now=new Date(), np=tzParts(now,tz);
+  const ds=`${p2(np.day)}-${p2(np.month)}-${np.year}`;
   let url=`https://api.aladhan.com/v1/timings/${ds}?latitude=${loc.lat}&longitude=${loc.lon}`+
     `&method=${S.method}&school=${S.school}`;
   if(S.hlam>=1&&S.hlam<=3&&S.method!==4) url+=`&latitudeAdjustmentMethod=${S.hlam}`;
   const dst = S.dstMode==="plus"?60:S.dstMode==="minus"?-60:S.dstMode==="off"?-60:0;
   const d = await httpGet(url);
   if(!d||!d.data) throw new Error("prayer fetch failed");
+  state.tz = S.tz || d.data.meta?.timezone || tz;
   const t=d.data.timings, off=S.offsets||{};
   const prayers = PRAYERS.map(k=>{
     let raw=(t[k]||"").match(/(\d{1,2}:\d{2})/);
@@ -134,7 +160,8 @@ function updateClock(){
   if(!state.prayers.length){ tickCountdown(); return; }
 
   const items=state.prayers.map(p=>{
-    const d=parseHM(p.time);
+    const tz=state.tz||Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const d=p.time?instantFor(tz,p.time):null;
     let it={...p,dateObj:d,status:"past",rel:""};
     if(d){const diff=d.getTime()-nowMs;
       if(diff>0){it.status="upcoming";it.rel=relText(diff);}
@@ -220,7 +247,8 @@ async function requestNotif(){
 /* ---------- boot ---------- */
 async function boot(){
   applyTheme(); applyAccent(); buildMethodSelect(); buildOffsets(); bindUI();
-  setInterval(updateClock,1000); setInterval(()=>refresh(false),S.prayerRefreshMin||30*60e3);
+  matchMedia("(prefers-color-scheme: light)").addEventListener?.("change",()=>{if(S.theme==="auto")applyTheme();});
+  setInterval(updateClock,1000); setInterval(()=>refresh(false),30*60e3);
   await refresh(true);
 }
 async function refresh(first){
@@ -237,8 +265,6 @@ function setStatus(t){$("status").textContent=t;$("status").hidden=!t;}
 function applyTheme(){
   let t=S.theme;
   if(t==="auto")t=matchMedia("(prefers-color-scheme: light)").matches?"light":"dark";
-  document.documentElement.dataset.theme=t==="light"?"light":"";
-  delete document.documentElement.dataset.theme;
   if(t==="light")document.documentElement.setAttribute("data-theme","light");
   else document.documentElement.removeAttribute("data-theme");
 }
@@ -283,11 +309,12 @@ function bindUI(){
         b.textContent=`${r.name}${r.admin1?", "+r.admin1:""}${r.country?" — "+r.country:""}`;
         b.onclick=()=>{S.locationMode="manual";S.lat=r.latitude;S.lon=r.longitude;
           if(r.timezone)S.tz=r.timezone;S.locationName=r.name+(r.country?", "+r.country:"");
-          $("sLat").value=r.latitude;$("sLon").value=r.longitude;save();box.innerHTML="";};
+          $("sLat").value=r.latitude;$("sLon").value=r.longitude;
+          save();box.innerHTML="";refresh(true);};
         box.appendChild(b);});}catch(e){}};
   // settings field bindings
-  const bind=(id,key,ev="change")=>$(id)&&( $(id)[ev]=()=>{S[key]=$(id).value;save();refresh(true);} );
-  bind("sLocMode","locationMode");bind("sMethod","method",null)&&0;
+  const bind=(id,key)=>$(id)&&($(id).onchange=()=>{S[key]=$(id).value;save();refresh(true);});
+  bind("sLocMode","locationMode");
   $("sMethod").onchange=e=>{S.method=+e.target.value;save();refresh(true);};
   $("sSchool").onchange=e=>{S.school=+e.target.value;save();refresh(true);};
   $("sHlam").onchange=e=>{S.hlam=+e.target.value;save();refresh(true);};
@@ -308,7 +335,8 @@ function bindUI(){
 }
 function openSettings(){
   $("setModal").hidden=false;
-  $("sLocMode").value=S.locationMode;$("sLat").value=S.lat;$("sLon").value=S.lon;
+  if(!S.tz)$("sTz").placeholder=state.tz||Intl.DateTimeFormat().resolvedOptions().timeZone||"auto";
+  $("sMethod").value=S.method;$("sLocMode").value=S.locationMode;$("sLat").value=S.lat;$("sLon").value=S.lon;
   $("sTz").value=S.tz;$("sSchool").value=S.school;$("sHlam").value=S.hlam;
   $("sRamadan").checked=S.ramadan;$("sFmt").value=S.timeFormat;
   $("sHijri").value=S.hijriOffset;$("sNotify").checked=S.notify;
