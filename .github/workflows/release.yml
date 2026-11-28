@@ -128,7 +128,7 @@ jobs:
       - name: Package tarball
         run: |
           cd flutter_app/build/linux/x64/release/bundle
-          tar -czf ../../../../muslim-assistant-pro-linux-${{ env.VERSION }}.tar.gz .
+          tar -czf ../../../../../muslim-assistant-pro-linux-${{ env.VERSION }}.tar.gz .
       # AppImage: uncomment to build via appimagekit once packaging config exists.
       #   - name: Build AppImage
       #     run: appimagetool flutter_app/build/linux/x64/release/bundle muslim-assistant-pro.AppImage
@@ -150,7 +150,7 @@ jobs:
           Description: Live Islamic prayer times, countdown and weather
            Material 3 Expressive app for Linux.
           EOF
-          dpkg-deb --build deb ../muslim-assistant-pro-linux-${{ env.VERSION }}.deb
+          dpkg-deb --build deb muslim-assistant-pro-linux-${{ env.VERSION }}.deb
       - uses: actions/upload-artifact@v4
         with:
           name: linux
@@ -222,7 +222,7 @@ jobs:
       - name: Package .app zip
         run: |
           cd flutter_app/build/ios/iphoneos
-          zip -r ../../muslim-assistant-pro-ios-unsigned.zip Runner.app
+          zip -r ../../../muslim-assistant-pro-ios-unsigned.zip Runner.app
       # Signed IPA: requires Apple Developer certs. Configure secrets and
       # uncomment `flutter build ipa` + export-options plist to ship to App Store.
       #   IOS_CERTIFICATE, IOS_CERTIFICATE_PASSWORD, IOS_PROVISIONING_PROFILE
