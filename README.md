@@ -48,10 +48,11 @@ adhan notifications, and **native home-screen widgets on every platform**.
 
 > Drop captures into `docs/screenshots/` — paths below match the convention.
 
-| | Web / Desktop | Mobile |
-|---|---|---|
-| App | ![Web](docs/screenshots/web.png) | ![Flutter](docs/screenshots/mobile.png) |
-| Widget | ![Apple widget](docs/screenshots/widget-apple.png) | ![Android widget](docs/screenshots/widget-android.png) |
+| Web / Desktop | Mobile |
+|---|---|
+| ![Web](docs/screenshots/web.png) | ![Flutter](docs/screenshots/mobile.png) |
+
+*Widget screenshots coming soon — see [`widgets/`](widgets/).
 
 ---
 
