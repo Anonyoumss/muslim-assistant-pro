@@ -28,7 +28,7 @@ adhan notifications, and **native home-screen widgets on every platform**.
 
 | | Feature | Details |
 |---|---|---|
-| 🕋 | **All 6 prayers** | Fajr · Sunrise · Dhuhr · Asr · Maghrib · Isha — always visible, never just Fajr |
+| 🕋 | **All 5 prayers** | Fajr · Sunrise · Dhuhr · Asr · Maghrib · Isha — always visible, never just Fajr |
 | ⏱️ | **Live countdown** | Per-second `HH:MM:SS` to next prayer + "in 2h 14m" / "Now" / "ago" per row |
 | 📿 | **Hijri calendar** | AlAdhan Hijri date, ±2-day adjustment, Hijri↔Gregorian converter |
 | 🧮 | **18 methods** | MWL, ISNA, Umm al-Qura, Karachi, Egypt, France, Kuwait, Gulf, Diyanet… |
