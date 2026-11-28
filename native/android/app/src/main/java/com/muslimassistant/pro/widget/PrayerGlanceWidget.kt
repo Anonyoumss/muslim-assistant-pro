@@ -21,7 +21,6 @@ import java.time.Instant
 import java.time.ZoneId
 
 class PrayerGlanceWidget : GlanceAppWidget() {
-    override val sizeMode = SizeMode.Responsive(setOf(androidx.glance.appwidget.Size(250.dp, 110.dp), androidx.glance.appwidget.Size(250.dp, 200.dp)))
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val payload = WidgetSync.read(context)
@@ -55,7 +54,7 @@ private fun WidgetContent(p: WidgetPayload?) {
         Row(verticalAlignment = Alignment.Vertical.CenterVertically) {
             Column(modifier = GlanceModifier.defaultWeight()) {
                 Text("NEXT PRAYER", style = TextStyle(color = primary, fontSize = 10.sp, fontWeight = FontWeight.Bold))
-                Text(p.nextPrayer.key, style = TextStyle(color = onSurface, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold))
+                Text(p.nextPrayer.key, style = TextStyle(color = onSurface, fontSize = 22.sp, fontWeight = FontWeight.Bold))
             }
             Column(horizontalAlignment = Alignment.Horizontal.End) {
                 Text(p.nextPrayer.time, style = TextStyle(color = onSurface, fontSize = 18.sp, fontWeight = FontWeight.Bold))
@@ -68,7 +67,7 @@ private fun WidgetContent(p: WidgetPayload?) {
             Row(modifier = GlanceModifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.Vertical.CenterVertically) {
                 Text(pr.key, style = TextStyle(color = if (pr.status == "next") primary else onSurface, fontSize = 12.sp, fontWeight = if (pr.status == "next") FontWeight.Bold else FontWeight.Medium), modifier = GlanceModifier.width(64.dp))
                 Text(pr.rel, style = TextStyle(color = dim, fontSize = 11.sp), modifier = GlanceModifier.defaultWeight(), maxLines = 1)
-                Text(pr.time, style = TextStyle(color = onSurface, fontSize = 12.sp, fontWeight = FontWeight.SemiBold))
+                Text(pr.time, style = TextStyle(color = onSurface, fontSize = 12.sp, fontWeight = FontWeight.Medium))
             }
         }
         // weather

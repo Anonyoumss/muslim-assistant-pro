@@ -54,12 +54,12 @@ public class PrayerEngine : Object {
         string loc_name = "Makkah";
         var ip = yield fetch_json ("https://ipwho.is/");
         if (ip != null) {
-            var ok = ip.get_member ("success");
+            var ok = gm(ip,"success");
             if (ok != null && ok.get_boolean () &&
-                ip.get_member ("latitude") != null && ip.get_member ("longitude") != null) {
-                lat = ip.get_member ("latitude").get_double ();
-                lon = ip.get_member ("longitude").get_double ();
-                var city = ip.get_member ("city"); var country = ip.get_member ("country");
+                gm(ip,"latitude") != null && gm(ip,"longitude") != null) {
+                lat = gm(ip,"latitude").get_double ();
+                lon = gm(ip,"longitude").get_double ();
+                var city = gm(ip,"city"); var country = gm(ip,"country");
                 loc_name = "%s, %s".printf (
                     city != null ? city.get_string () : "Detected",
                     country != null ? country.get_string () : "");
@@ -70,16 +70,16 @@ public class PrayerEngine : Object {
         var url = "https://api.aladhan.com/v1/timings/%s?latitude=%f&longitude=%f&method=%d&school=%d"
             .printf (today, lat, lon, method, school);
         var tj = yield fetch_json (url);
-        if (tj == null || tj.get_member ("data") == null)
+        if (tj == null || gm(tj,"data") == null)
             throw new FileError.FAILED ("bad prayer response");
-        var data = tj.get_member ("data");
-        var timings = data.get_member ("timings");
+        var data = gm(tj,"data");
+        var timings = gm(data,"timings");
         if (timings == null) throw new FileError.FAILED ("no timings");
 
         // timezone from meta
         string tz = "";
-        if (data.get_member ("meta") != null && data.get_member ("meta").get_member ("timezone") != null)
-            tz = data.get_member ("meta").get_member ("timezone").get_string ();
+        if (gm(data,"meta") != null && gm(gm(data,"meta"),"timezone") != null)
+            tz = gm(gm(data,"meta"),"timezone").get_string ();
 
         string[] keys = { "Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha" };
         var now = new DateTime ();
@@ -89,7 +89,7 @@ public class PrayerEngine : Object {
         var times = new string[keys.length];
         int n = 0;
         foreach (var k in keys) {
-            var member = timings.get_member (k);
+            var member = gm (timings, k);
             if (member == null) continue;
             var raw = member.get_string ();
             var hm = raw.split (" ")[0];
@@ -123,16 +123,16 @@ public class PrayerEngine : Object {
         long ndiff = instants[ni] - now_s + (tomorrow && ni == 0 ? 86400 : 0);
 
         // hijri
-        var h = data.get_member ("date") != null ? data.get_member ("date").get_member ("hijri") : null;
+        var h = gm(data,"date") != null ? gm(gm(data,"date"),"hijri") : null;
         int hd = 1, hm_num = 1, hy = 1447;
         string hmonth = "";
         if (h != null) {
-            if (h.get_member ("day") != null) hd = int.parse (h.get_member ("day").get_string ());
-            if (h.get_member ("year") != null) hy = int.parse (h.get_member ("year").get_string ());
-            if (h.get_member ("month") != null) {
-                var mo = h.get_member ("month");
-                if (mo.get_member ("number") != null) hm_num = mo.get_member ("number").get_int ();
-                if (mo.get_member ("en") != null) hmonth = mo.get_member ("en").get_string ();
+            if (gm(h,"day") != null) hd = int.parse (gm(h,"day").get_string ());
+            if (gm(h,"year") != null) hy = int.parse (gm(h,"year").get_string ());
+            if (gm(h,"month") != null) {
+                var mo = gm(h,"month");
+                if (gm(mo,"number") != null) hm_num = gm(mo,"number").get_int ();
+                if (gm(mo,"en") != null) hmonth = gm(mo,"en").get_string ();
             }
         }
 
@@ -141,10 +141,10 @@ public class PrayerEngine : Object {
         var wj = yield fetch_json (
             "https://api.open-meteo.com/v1/forecast?latitude=%f&longitude=%f&current=temperature_2m,weather_code&temperature_unit=celsius&timezone=auto"
             .printf (lat, lon));
-        if (wj != null && wj.get_member ("current") != null) {
-            var cur = wj.get_member ("current");
-            wx_temp = cur.get_member ("temperature_2m") != null ? cur.get_member ("temperature_2m").get_double () : 0;
-            int code = cur.get_member ("weather_code") != null ? cur.get_member ("weather_code").get_int () : 0;
+        if (wj != null && gm(wj,"current") != null) {
+            var cur = gm(wj,"current");
+            wx_temp = gm(cur,"temperature_2m") != null ? gm(cur,"temperature_2m").get_double () : 0;
+            int code = gm(cur,"weather_code") != null ? gm(cur,"weather_code").get_int () : 0;
             wx_label = wx_label_for (code);
         }
 
@@ -164,6 +164,13 @@ public class PrayerEngine : Object {
         p.weather_temp = wx_temp;
         p.updated_at = (int64) now.to_unix () * 1000;
         return p;
+    }
+
+
+    private static Json.Node? gm (Json.Node? n, string name) {
+        if (n == null) return null;
+        var o = n.get_object ();
+        return o == null ? null : o.get_member (name);
     }
 
     private async Json.Node? fetch_json (string url) throws Error {

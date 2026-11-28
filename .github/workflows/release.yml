@@ -318,15 +318,15 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "8.0.x"
-      - name: Restore + build WinUI app
+      - name: Publish WinUI app
         working-directory: native/windows/MuslimAssistant.WinUI
         run: |
           dotnet restore -r win-x64
-          dotnet build -c Release -r win-x64 --no-restore
+          dotnet publish -c Release -r win-x64 --no-restore -o publish
       - name: Package
         shell: pwsh
         run: |
-          $src = "native/windows/MuslimAssistant.WinUI/bin/x64/Release/net8.0-windows10.0.19041.0/win-x64/publish"
+          $src = "native/windows/MuslimAssistant.WinUI/publish"
           Compress-Archive -Path "$src/*" -DestinationPath "muslim-assistant-pro-windows-native-${{ env.VERSION }}.zip"
       - uses: actions/upload-artifact@v4
         with:
@@ -352,11 +352,11 @@ jobs:
           xcodegen generate
           xcodebuild -project MuslimAssistantPro.xcodeproj -scheme MuslimAssistant \
             -configuration Release -destination 'generic/platform=iOS' \
+            -derivedDataPath "$PWD/build" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
       - name: Package .app
         run: |
-          APP=$(find native/apple/build -name "MuslimAssistant.app" -path "*Release-iphoneos*" | head -1)
-          if [ -z "$APP" ]; then APP=$(find native/apple/build -name "MuslimAssistant.app" | head -1); fi
+          APP=$(find native/apple/build -name "MuslimAssistant.app" | head -1)
           mkdir -p pkg && cp -R "$APP" pkg/
           cd pkg && zip -r ../muslim-assistant-pro-ios-native-unsigned.zip . && cd ..
       - uses: actions/upload-artifact@v4

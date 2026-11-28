@@ -1,6 +1,9 @@
 package com.muslimassistant.pro.data
 
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
 import java.io.File
 import kotlinx.serialization.json.Json
 
@@ -23,4 +26,11 @@ object WidgetSync {
         val f = file(context)
         if (f.exists()) json.decodeFromString(WidgetPayload.serializer(), f.readText()) else null
     } catch (e: Exception) { null }
+
+    /** Ask the system to refresh all placed widgets (Glance receiver handles the broadcast). */
+    fun notifyUpdate(context: Context) {
+        val intent = Intent(context, ComponentName(context, "com.muslimassistant.pro.widget.PrayerWidgetReceiver"))
+        intent.action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
+        context.sendBroadcast(intent)
+    }
 }

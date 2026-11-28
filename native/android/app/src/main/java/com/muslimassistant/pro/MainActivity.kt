@@ -18,7 +18,6 @@ import com.muslimassistant.pro.ui.MainScreen
 import com.muslimassistant.pro.ui.SettingsScreen
 import com.muslimassistant.pro.ui.GeocodeHit
 import com.muslimassistant.pro.ui.theme.AppTheme
-import com.muslimassistant.pro.widget.PrayerGlanceWidget
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -48,7 +47,7 @@ class MainActivity : ComponentActivity() {
                     loading = true
                     payload = engine.refresh() ?: WidgetSync.read(this@MainActivity)
                     loading = false
-                    PrayerGlanceWidget().updateAll(this@MainActivity)
+                    WidgetSync.notifyUpdate(this@MainActivity)
                 }
             }
 

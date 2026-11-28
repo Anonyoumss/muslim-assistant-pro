@@ -12,6 +12,7 @@ import com.muslimassistant.pro.data.Settings
 import com.muslimassistant.pro.data.PrayerEngine
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     settings: Settings,

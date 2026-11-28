@@ -65,7 +65,7 @@ class SettingsRepository(private val context: Context) {
         )
     }
 
-    suspend fun update(transform: (Settings) -> Settings) {
+    suspend fun update(transform: suspend (Settings) -> Settings) {
         val cur = settings.first()
         val s = transform(cur)
         context.dataStore.edit { p ->
