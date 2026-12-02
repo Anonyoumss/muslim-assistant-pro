@@ -48,7 +48,7 @@ fun MainScreen(
             nowMs = System.currentTimeMillis()
             // play adhan once when the upcoming prayer's instant arrives
             payload?.let { p ->
-                val key = "${p.nextPrayer.key}:${java.time.LocalDate.now(zone).toString()}"
+                val key = "${p.nextPrayer.key}:${java.time.LocalDate.now().toString()}"
                 val instant = p.updatedAt + p.nextPrayer.secondsLeft * 1000
                 if (settings.adhan && p.nextPrayer.key != "Sunrise" && nowMs >= instant && nowMs < instant + 90_000 && adhanFired != key) {
                     adhanFired = key

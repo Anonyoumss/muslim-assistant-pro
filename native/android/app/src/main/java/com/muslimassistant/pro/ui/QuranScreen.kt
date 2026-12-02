@@ -98,7 +98,7 @@ class QuranPlayer {
     }
 
     fun seek(dir: Int) {
-        val total = ayahs.size.ifEmpty { QuranApi.SURAH_AYAH_COUNTS.getOrElse(surah - 1) { 0 } }
+        val total = if (ayahs.isEmpty()) QuranApi.SURAH_AYAH_COUNTS.getOrElse(surah - 1) { 0 } else ayahs.size
         var n = ayah + dir
         if (n < 1) { if (surah > 1) { surah--; ayahs = emptyList(); loadSurah(); return }; n = 1 }
         if (n > total) { if (surah < 114) { surah++; ayahs = emptyList(); loadSurah(); play(1); return }; n = total }
@@ -235,7 +235,7 @@ fun QuranScreen(player: QuranPlayer, onBack: () -> Unit) {
                     }
                     FilledTonalButton(onClick = { player.seek(1) }) { Text("⏭") }
                 }
-                Text("Ayah ${player.ayah} / ${player.ayahs.size.ifEmpty { QuranApi.SURAH_AYAH_COUNTS.getOrElse(player.surah - 1) { 0 } }}",
+                Text("Ayah ${player.ayah} / ${if (player.ayahs.isEmpty()) QuranApi.SURAH_AYAH_COUNTS.getOrElse(player.surah - 1) { 0 } else player.ayahs.size}",
                     Modifier.align(Alignment.CenterHorizontally),
                     style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

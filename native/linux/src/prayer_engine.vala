@@ -404,44 +404,28 @@ public class PrayerEngine : Object {
         play_url (url, null, surah_idx, ayah_num);
     }
 
-    private void play_url (string url, string? label, int surah_idx, int ayah) {
-        quran_stop ();
-        quran_download_and_play (url);
-    }
-
     private GLib.Process? quran_proc;
     private string? quran_tmp;
 
-    private async void quran_download_and_play (string url) {
+    private void play_url (string url, string? label, int surah_idx, int ayah) {
+        quran_stop ();
+        // mpv/paplay stream the URL directly — no download needed
         try {
-            quran_tmp = "/tmp/map-quran-%d.mp3".printf ((int) GLib.Random.int_range (0, 999999));
-            var f = File.new_for_path (quran_tmp);
-            var out = yield f.replace_contents_async (null, GLib.FileCreateFlags.REPLACE_DESTINATION,
-                null, GLib.FileOutputStreamCreateFlags.NONE, null);
-            var msg = new Soup.Message ("GET", url);
-            var bytes = yield session.send_and_read_async (msg, GLib.Priority.DEFAULT, null);
-            if (bytes == null) throw new FileError.FAILED ("download failed");
-            bytes.get_data ().save_to_stream (out);
-            yield out.close_async ();
-            // play via mpv (preferred) or paplay fallback
+            quran_proc = new GLib.Process ({ flags: GLib.ProcessFlags.STDOUT_PIPE | GLib.ProcessFlags.STDERR_PIPE });
+            quran_proc.command ("mpv", "--really-quiet", "--no-video", url);
+            quran_proc.init ();
+        } catch (Error e1) {
             try {
-                quran_proc = new GLib.Process ({ flags: GLib.ProcessFlags.STDOUT_PIPE | GLib.ProcessFlags.STDERR_PIPE });
-                quran_proc.command ("mpv", "--really-quiet", "--no-video", quran_tmp);
+                quran_proc = new GLib.Process ({ flags: GLib.ProcessFlags.STDOUT_PIPE });
+                quran_proc.command ("paplay", url);
                 quran_proc.init ();
-            } catch (Error e1) {
-                try {
-                    quran_proc = new GLib.Process ({ flags: GLib.ProcessFlags.STDOUT_PIPE });
-                    quran_proc.command ("paplay", quran_tmp);
-                    quran_proc.init ();
-                } catch (Error e2) { quran_status ("No audio player (install mpv or pulseaudio-utils)"); }
-            }
-            quran_status ("▶ Playing — tap Stop to end");
-        } catch (Error e) { quran_status ("Playback error: %s".printf (e.message)); }
+            } catch (Error e2) { quran_status ("No audio player (install mpv or pulseaudio-utils)"); }
+        }
+        quran_status ("Loading…");
     }
 
     public void quran_stop () {
         try { if (quran_proc != null) { quran_proc.force_exit (); quran_proc = null; } } catch (Error e) { }
-        if (quran_tmp != null) { try { FileUtils.unlink (quran_tmp); } catch (Error e) { } quran_tmp = null; }
         quran_status ("Stopped");
     }
 
