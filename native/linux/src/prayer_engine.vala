@@ -445,18 +445,11 @@ public class PrayerEngine : Object {
         quran_status ("Stopped");
     }
 
-    /* ── GeoClue GPS ── */
+    /* ── GPS: no Vala bindings for GeoClue on all distros; desktops rarely
+       have GPS hardware anyway — fall back to IP. Kept as a stub so the
+       location_mode == "gps" path degrades gracefully. ── */
     private async Gee.ArrayList<double>? gps_locate () {
-        try {
-            var loc = new Geoclue.Simple ();
-            loc.start ();
-            loc.locate ();          // async blocking-ish; uses GeoClue DBus
-            var l = loc.get_location ();
-            var out = new Gee.ArrayList<double> ();
-            out.add (l.get_latitude ()); out.add (l.get_longitude ());
-            loc.stop ();
-            return out;
-        } catch (Error e) { return null; }
+        return null;
     }
 
     /* ── City search via Open-Meteo geocoding ── */

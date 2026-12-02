@@ -83,9 +83,8 @@ public sealed class QuranDialog
         if (_surahBox.SelectedIndex < 0 || _surahs == null) return;
         var surah = _surahs[_surahBox.SelectedIndex];
         _surahNum = surah.Number;
-        var edition = EditionId();
         _status.Text = $"Loading {surah.EnglishName}…";
-        _ayahs = await QuranApi.GetAyahsAsync(surah.Number, 1, surah.NumberOfAyahs, edition);
+        _ayahs = await QuranApi.GetAyahsAsync(surah.Number, 1, surah.NumberOfAyahs, "quran-uthmani");
         _list.ItemsSource = null;
         _list.Items.Clear();
         if (_ayahs == null) { _status.Text = "Could not load ayahs (offline?)"; return; }
@@ -111,7 +110,7 @@ public sealed class QuranDialog
 
     private void PlayAyah(QuranApi.QuranAyah ayah)
     {
-        var url = QuranApi.AudioUrl(EditionId(), ayah.Number);
+        var url = QuranApi.AudioUrl(EditionId(), _surahNum, ayah.Number);
         _status.Text = $"Playing ayah {ayah.NumberInSurah}…";
         Play(url);
     }

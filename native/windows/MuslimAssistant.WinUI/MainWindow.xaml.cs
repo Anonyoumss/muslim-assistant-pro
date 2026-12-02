@@ -42,7 +42,7 @@ public sealed partial class MainWindow : Window
         _location = new TextBlock { VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(8, 0, 0, 0) };
         var refresh = new Button { Content = "↻", Padding = new Thickness(10) };
         refresh.Click += (_, _) => _ = RefreshAsync();
-        var quran = new Button { Content = "📖", Padding = new Thickness(10), ToolTipService.ToolTip = "Quran" };
+        var quran = new Button { Content = "📖", Padding = new Thickness(10) };
         quran.Click += (_, _) => { _ = new QuranDialog(this).ShowAsync(); };
         var settings = new Button { Content = "⚙", Padding = new Thickness(10) };
         settings.Click += (_, _) => ShowSettings();
@@ -226,6 +226,8 @@ public sealed partial class MainWindow : Window
 
         var cityBox = new TextBox { PlaceholderText = "Search city…", HorizontalAlignment = HorizontalAlignment.Stretch };
         var cityResults = new StackPanel { Spacing = 2 };
+        var locInfo = new TextBox { PlaceholderText = "Location name (optional)", Text = AppSettings.LocName,
+            HorizontalAlignment = HorizontalAlignment.Stretch };
         panel.Children.Add(cityBox); panel.Children.Add(cityResults);
         cityBox.KeyDown += async (_, e) =>
         {
@@ -255,8 +257,6 @@ public sealed partial class MainWindow : Window
             }
         };
 
-        var locInfo = new TextBox { PlaceholderText = "Location name (optional)", Text = AppSettings.LocName,
-            HorizontalAlignment = HorizontalAlignment.Stretch };
         var coordRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         var latBox = new TextBox { PlaceholderText = "Latitude", Text = AppSettings.ManualLocation ? AppSettings.Lat.ToString("0.####") : "", Width = 140 };
         var lonBox = new TextBox { PlaceholderText = "Longitude", Text = AppSettings.ManualLocation ? AppSettings.Lon.ToString("0.####") : "", Width = 140 };
