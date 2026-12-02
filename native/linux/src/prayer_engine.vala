@@ -449,16 +449,16 @@ public class PrayerEngine : Object {
         var results = gm(j,"results");
         var arr = results.get_array ();
         if (arr == null) return null;
-        var out = new Gee.ArrayList<string[]> ();
+        var out = new Gee.ArrayList<GeoHit> ();
         var n = arr.get_length ();
         for (int i = 0; i < n; i++) {
             var el = arr.get_element (i);
             if (el == null) continue;
-            var name = el.get_member ("name") != null ? el.get_member ("name").get_string () : "";
-            var ctry = el.get_member ("country") != null ? el.get_member ("country").get_string () : "";
-            var a1 = el.get_member ("admin1") != null ? el.get_member ("admin1").get_string () : "";
-            var lat = el.get_member ("latitude") != null ? el.get_member ("latitude").get_double () : 0;
-            var lon = el.get_member ("longitude") != null ? el.get_member ("longitude").get_double () : 0;
+            var name = gm(el,"name") != null ? gm(el,"name").get_string () : "";
+            var ctry = gm(el,"country") != null ? gm(el,"country").get_string () : "";
+            var a1 = gm(el,"admin1") != null ? gm(el,"admin1").get_string () : "";
+            var lat = gm(el,"latitude") != null ? gm(el,"latitude").get_double () : 0;
+            var lon = gm(el,"longitude") != null ? gm(el,"longitude").get_double () : 0;
             var label = "%s, %s%s".printf (name, a1 != "" ? a1 + ", " : "", ctry);
             out.add (new GeoHit () { label = label, name = name, lat = lat, lon = lon });
         }

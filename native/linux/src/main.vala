@@ -202,7 +202,7 @@ public class MainWindow : Adw.ApplicationWindow {
         for (int i = 0; i < PrayerEngine.method_ids.length; i++)
             if (PrayerEngine.method_ids[i] == engine.get_method ()) { method_dd.set_selected (i); break; }
         method_dd.notify["selected"].connect (() => {
-            int sel = method_dd.get_selected ();
+            int sel = (int) method_dd.get_selected ();
             if (sel >= 0) engine.set_method (PrayerEngine.method_ids[sel]);
         });
         form.append (field_row ("Method", method_dd));
@@ -214,13 +214,16 @@ public class MainWindow : Adw.ApplicationWindow {
         school_dd.set_model (school_store);
         school_dd.set_selected (engine.get_school ());
         school_dd.notify["selected"].connect (() => {
-            int sel = school_dd.get_selected ();
+            int sel = (int) school_dd.get_selected ();
             if (sel >= 0) engine.set_school (sel);
         });
         form.append (field_row ("Asr calculation", school_dd));
 
         // ── Location ──
         form.append (section_label ("LOCATION"));
+        var loc_status = new Gtk.Label ("");
+        loc_status.set_xalign (0); loc_status.add_css_class ("dim-label");
+        loc_status.set_wrap (true);
 
         // mode picker
         var mode_store = new Gtk.StringList (new string[0]);
@@ -228,12 +231,12 @@ public class MainWindow : Adw.ApplicationWindow {
         mode_store.append ("IP only"); mode_store.append ("Manual");
         var mode_dd = new Gtk.DropDown (null, null);
         mode_dd.set_model (mode_store);
-        var modes = { "auto", "gps", "ip", "manual" };
+        string[] modes = { "auto", "gps", "ip", "manual" };
         int mi = 0;
         foreach (var m in modes) { if (m == engine.get_location_mode ()) break; mi++; }
         mode_dd.set_selected (mi);
         mode_dd.notify["selected"].connect (() => {
-            int sel = mode_dd.get_selected ();
+            int sel = (int) mode_dd.get_selected ();
             if (sel >= 0) engine.set_location_mode (modes[sel]);
         });
         form.append (field_row ("Detect via", mode_dd));
@@ -270,9 +273,6 @@ public class MainWindow : Adw.ApplicationWindow {
             });
         });
 
-        var loc_status = new Gtk.Label ("");
-        loc_status.set_xalign (0); loc_status.add_css_class ("dim-label");
-        loc_status.set_wrap (true);
         if (engine.has_manual_location ())
             loc_status.set_text ("Using custom location: " + engine.manual_name_val ());
         else
@@ -346,10 +346,10 @@ public class MainWindow : Adw.ApplicationWindow {
         var snd_store = new Gtk.StringList (new string[0]);
         snd_store.append ("Default"); snd_store.append ("Chime"); snd_store.append ("Bell");
         sound_dd.set_model (snd_store);
-        var snds = { "bell", "chime", "bong" };
+        string[] snds = { "bell", "chime", "bong" };
         foreach (var sd in snds) { if (sd == engine.get_sound ()) break; sound_dd.set_selected (sound_dd.get_selected () + 1); }
         sound_dd.notify["selected"].connect (() => {
-            int sel = sound_dd.get_selected ();
+            int sel = (int) sound_dd.get_selected ();
             if (sel >= 0) engine.set_sound (snds[sel]);
         });
         form.append (field_row ("Sound", sound_dd));
@@ -401,7 +401,7 @@ public class MainWindow : Adw.ApplicationWindow {
         var play_btn = new Gtk.Button (); play_btn.label = "▶ Play surah";
         play_btn.add_css_class ("suggested-action");
         play_btn.clicked.connect (() => {
-            int si = surah_dd.get_selected (); int ri = reciter_dd.get_selected ();
+            int si = (int) surah_dd.get_selected (); int ri = (int) reciter_dd.get_selected ();
             if (si >= 0 && ri >= 0)
                 engine.quran_play_surah (si, ri);
         });
@@ -427,15 +427,16 @@ public class MainWindow : Adw.ApplicationWindow {
 
         // load metadata async
         engine.quran_ready.connect ((names, recs) => {
-            surah_store.remove_all ();
+            while (surah_store.get_n_items () > 0) surah_store.remove (0);
             foreach (var n in names) surah_store.append (n);
-            reciter_store.remove_all ();
+            while (reciter_store.get_n_items () > 0) reciter_store.remove (0);
             foreach (var r in recs) reciter_store.append (r);
             status.set_text ("Pick a surah and reciter, then play.");
         });
         engine.quran_status.connect ((t) => status.set_text (t));
         engine.quran_ayahs.connect ((rows) => {
-            ayah_list.remove_all ();
+            Widget ac;
+            while ((ac = ayah_list.get_first_child ()) != null) ayah_list.remove (ac);
             foreach (var r in rows) {
                 var lb = new Gtk.ListBoxRow ();
                 var l = new Gtk.Label (r); l.set_xalign (0); l.set_wrap (true);
