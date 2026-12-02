@@ -404,28 +404,25 @@ public class PrayerEngine : Object {
         play_url (url, null, surah_idx, ayah_num);
     }
 
-    private GLib.Process? quran_proc;
-    private string? quran_tmp;
+    private int quran_pid = -1;
 
     private void play_url (string url, string? label, int surah_idx, int ayah) {
         quran_stop ();
-        // mpv/paplay stream the URL directly — no download needed
+        var cmd = "mpv --really-quiet --no-video '%s'".printf (url.replace ("'", ""));
         try {
-            quran_proc = new GLib.Process ({ flags: GLib.ProcessFlags.STDOUT_PIPE | GLib.ProcessFlags.STDERR_PIPE });
-            quran_proc.command ("mpv", "--really-quiet", "--no-video", url);
-            quran_proc.init ();
+            GLib.spawn_command_line_async (cmd);
         } catch (Error e1) {
             try {
-                quran_proc = new GLib.Process ({ flags: GLib.ProcessFlags.STDOUT_PIPE });
-                quran_proc.command ("paplay", url);
-                quran_proc.init ();
+                GLib.spawn_command_line_async ("paplay '%s'".printf (url.replace ("'", "")));
             } catch (Error e2) { quran_status ("No audio player (install mpv or pulseaudio-utils)"); }
         }
         quran_status ("Loading…");
     }
 
     public void quran_stop () {
-        try { if (quran_proc != null) { quran_proc.force_exit (); quran_proc = null; } } catch (Error e) { }
+        // best-effort: kill mpv/paplay children spawned for playback
+        try { GLib.spawn_command_line_sync ("pkill -f 'mpv --really-quiet'", null, null, null, null); } catch (Error e) { }
+        try { GLib.spawn_command_line_sync ("pkill -f 'paplay http'", null, null, null, null); } catch (Error e) { }
         quran_status ("Stopped");
     }
 
