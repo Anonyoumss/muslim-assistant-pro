@@ -3,6 +3,7 @@ import SwiftUI
 struct ContentView: View {
     @EnvironmentObject var engine: PrayerEngine
     @State private var showSettings = false
+    @State private var showQuran = false
     @State private var now = Date()
     @State private var ticker = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
@@ -34,12 +35,14 @@ struct ContentView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
                         Button("Refresh now") { Task { await engine.refresh() } }
+                        Button("Quran") { showQuran = true }
                         Button("Settings") { showSettings = true }
                     } label: { Image(systemName: "ellipsis.circle") }
                 }
             }
             .refreshable { await engine.refresh() }
             .sheet(isPresented: $showSettings) { SettingsView() }
+            .sheet(isPresented: $showQuran) { QuranView() }
         }
         .onReceive(ticker) { now = $0 }
         .preferredColorScheme(nil)

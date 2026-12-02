@@ -24,10 +24,15 @@ class PrayerEngine(private val settingsRepo: SettingsRepository, private val con
             return ResolvedLocation(s.lat.toDouble(), s.lon.toDouble(), s.locationName.ifEmpty { "Custom" }, s.tz)
         }
         // GPS first (only if permission already granted — no prompt from background)
-        val gps = tryGps()
-        if (gps != null) {
-            val name = Api.reverseGeocode(gps.first, gps.second) ?: "My Location"
-            return ResolvedLocation(gps.first, gps.second, name)
+        if (s.locationMode != "ip") {
+            val gps = tryGps()
+            if (gps != null) {
+                val name = Api.reverseGeocode(gps.first, gps.second) ?: "My Location"
+                return ResolvedLocation(gps.first, gps.second, name)
+            }
+        }
+        if (s.locationMode == "gps") {
+            // strict GPS mode: still fall back to IP rather than fail
         }
         val ip = Api.ipLocate()
         if (ip != null) {

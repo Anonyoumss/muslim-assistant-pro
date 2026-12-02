@@ -15,6 +15,11 @@ public static class AppSettings
     public static string LocName { get => Values.ContainsKey("locname") ? (string)Values["locname"]! : ""; set => Values["locname"] = value; }
     public static bool WeatherEnabled { get => !Values.ContainsKey("weather") || (bool)Values["weather"]!; set => Values["weather"] = value; }
     public static string TimezoneOverride { get => Values.ContainsKey("tz") ? (string)Values["tz"]! : ""; set => Values["tz"] = value; }
+    public static int Volume { get => GetInt("volume", 80); set => Values["volume"] = value; }
+    public static string Sound { get => Values.ContainsKey("sound") ? (string)Values["sound"]! : "bell"; set => Values["sound"] = value; }
+    public static bool Adhan { get => !Values.ContainsKey("adhan") || (bool)Values["adhan"]!; set => Values["adhan"] = value; }
+    public static bool Notify { get => !Values.ContainsKey("notify") || (bool)Values["notify"]!; set => Values["notify"] = value; }
+    public static string LocationMode { get => Values.ContainsKey("locmode") ? (string)Values["locmode"]! : "auto"; set => Values["locmode"] = value; }
 
     private static int GetInt(string k, int d) =>
         Values.ContainsKey(k) ? (int)Values[k]! : d;

@@ -36,11 +36,28 @@ fun MainScreen(
     loading: Boolean,
     onRefresh: () -> Unit,
     onLocationClick: () -> Unit,
-    onOpenSettings: () -> Unit
+    onOpenSettings: () -> Unit,
+    onOpenQuran: () -> Unit = {}
 ) {
     var menuOpen by remember { mutableStateOf(false) }
+    val context = androidx.compose.ui.platform.LocalContext.current
     var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(Unit) { while (true) { nowMs = System.currentTimeMillis(); delay(1000) } }
+    var adhanFired by remember { mutableStateOf("") }
+    LaunchedEffect(Unit) {
+        while (true) {
+            nowMs = System.currentTimeMillis()
+            // play adhan once when the upcoming prayer's instant arrives
+            payload?.let { p ->
+                val key = "${p.nextPrayer.key}:${java.time.LocalDate.now(zone).toString()}"
+                val instant = p.updatedAt + p.nextPrayer.secondsLeft * 1000
+                if (settings.adhan && p.nextPrayer.key != "Sunrise" && nowMs >= instant && nowMs < instant + 90_000 && adhanFired != key) {
+                    adhanFired = key
+                    com.muslimassistant.pro.data.AdhanPlayer.play(context, settings.volume)
+                }
+            }
+            delay(1000)
+        }
+    }
 
     val zone = remember(payload) {
         payload?.location?.timezone?.let { runCatching { ZoneId.of(it) }.getOrNull() } ?: ZoneId.systemDefault()
@@ -76,6 +93,7 @@ fun MainScreen(
                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                         DropdownMenuItem(text = { Text("Refresh now") }, leadingIcon = { Icon(Icons.Default.Refresh, null) },
                             onClick = { menuOpen = false; onRefresh() })
+                        DropdownMenuItem(text = { Text("Quran") }, onClick = { menuOpen = false; onOpenQuran() })
                         DropdownMenuItem(text = { Text("Settings") }, onClick = { menuOpen = false; onOpenSettings() })
                     }
                 }

@@ -18,6 +18,8 @@ import com.muslimassistant.pro.ui.MainScreen
 import com.muslimassistant.pro.ui.SettingsScreen
 import com.muslimassistant.pro.ui.GeocodeHit
 import com.muslimassistant.pro.ui.theme.AppTheme
+import com.muslimassistant.pro.ui.QuranScreen
+import com.muslimassistant.pro.ui.QuranPlayer
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -41,6 +43,8 @@ class MainActivity : ComponentActivity() {
             var payload by remember { mutableStateOf(WidgetSync.read(this@MainActivity)) }
             var loading by remember { mutableStateOf(true) }
             var showSettings by remember { mutableStateOf(false) }
+            var showQuran by remember { mutableStateOf(false) }
+            val quranPlayer = remember { QuranPlayer() }
 
             val refresh: () -> Unit = {
                 lifecycleScope.launch {
@@ -55,11 +59,13 @@ class MainActivity : ComponentActivity() {
 
             AppTheme(theme = settings.theme, accent = settings.accent) {
                 Surface(Modifier.fillMaxSize(), color = androidx.compose.material3.MaterialTheme.colorScheme.surface) {
-                    if (showSettings) {
+                    if (showQuran) {
+                        QuranScreen(player = quranPlayer, onBack = { showQuran = false })
+                    } else if (showSettings) {
                         SettingsScreen(
                             settings = settings,
                             onUpdate = { f -> lifecycleScope.launch { settingsRepo.update(f) } },
-                            onBack = { showSettings = false },
+                            onBack = { showSettings = false; showQuran = false },
                             onDetectLocation = {
                                 permLauncher.launch(arrayOf(
                                     Manifest.permission.ACCESS_FINE_LOCATION,
@@ -78,6 +84,39 @@ class MainActivity : ComponentActivity() {
                                     GeocodeHit(it.name, "${it.name}${it.admin1?.let { a -> ", $a" } ?: ""}${it.country?.let { c -> " — $c" } ?: ""}",
                                         it.latitude, it.longitude, it.timezone)
                                 } ?: emptyList()
+                            },
+                            onUseGps = {
+                                permLauncher.launch(arrayOf(
+                                    Manifest.permission.ACCESS_FINE_LOCATION,
+                                    Manifest.permission.ACCESS_COARSE_LOCATION))
+                                lifecycleScope.launch {
+                                    engine.resolveLocation(settings.copy(locationMode = "gps")).let { loc ->
+                                        settingsRepo.update { s -> s.copy(locationMode = "gps", lat = loc.lat.toString(),
+                                            lon = loc.lon.toString(), tz = loc.tz, locationName = loc.name) }
+                                    }
+                                    refresh()
+                                }
+                            },
+                            onUseIp = {
+                                lifecycleScope.launch {
+                                    Api.ipLocate()?.let { (la, lo) ->
+                                        settingsRepo.update { s -> s.copy(locationMode = "ip", lat = la.toString(),
+                                            lon = lo.toString(), locationName = "IP location") }
+                                    }
+                                    refresh()
+                                }
+                            },
+                            onPickSound = { uri ->
+                                lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                                    try {
+                                        contentResolver.openInputStream(uri)?.use { input ->
+                                            java.io.File(filesDir, "adhan_sound").outputStream().use { output ->
+                                                input.copyTo(output)
+                                            }
+                                        }
+                                        settingsRepo.update { s -> s.copy(sound = "custom") }
+                                    } catch (_: Exception) { }
+                                }
                             }
                         )
                     } else {
@@ -87,7 +126,8 @@ class MainActivity : ComponentActivity() {
                             loading = loading,
                             onRefresh = refresh,
                             onLocationClick = { lifecycleScope.launch { refresh() } },
-                            onOpenSettings = { showSettings = true }
+                            onOpenSettings = { showSettings = true },
+                            onOpenQuran = { showQuran = true }
                         )
                     }
                 }

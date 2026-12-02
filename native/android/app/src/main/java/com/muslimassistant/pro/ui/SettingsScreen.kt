@@ -10,6 +10,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.muslimassistant.pro.data.Settings
 import com.muslimassistant.pro.data.PrayerEngine
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -19,7 +23,10 @@ fun SettingsScreen(
     onUpdate: ((Settings) -> Settings) -> Unit,
     onBack: () -> Unit,
     onDetectLocation: () -> Unit,
-    onGeocode: suspend (String) -> List<GeocodeHit>
+    onGeocode: suspend (String) -> List<GeocodeHit>,
+    onUseGps: () -> Unit = {},
+    onUseIp: () -> Unit = {},
+    onPickSound: (Uri) -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
     Scaffold(topBar = {
@@ -30,7 +37,7 @@ fun SettingsScreen(
         LazyColumn(Modifier.padding(pad).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             item { Section("Location") }
             item {
-                SegmentedRow(listOf("auto" to "Auto (GPS/IP)", "manual" to "Manual"), settings.locationMode) { v ->
+                SegmentedRow(listOf("auto" to "Auto", "gps" to "GPS", "ip" to "IP", "manual" to "Saved"), settings.locationMode) { v ->
                     onUpdate { s -> s.copy(locationMode = v) }
                 }
             }
@@ -56,7 +63,11 @@ fun SettingsScreen(
             item { Field("Longitude", settings.lon) { v -> onUpdate { it.copy(lon = v) } } }
             item { Field("Timezone (IANA)", settings.tz) { v -> onUpdate { it.copy(tz = v) } } }
             item {
-                TextButton(onClick = onDetectLocation) { Text("◎ Detect my location now") }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = onDetectLocation) { Text("◎ Detect now") }
+                    TextButton(onClick = onUseGps) { Text("GPS only") }
+                    TextButton(onClick = onUseIp) { Text("IP only") }
+                }
             }
 
             item { Section("Prayer times") }
@@ -104,6 +115,34 @@ fun SettingsScreen(
             item { Section("Adhan & alerts") }
             item { CheckRow("Notify at prayer times", settings.notify) { v -> onUpdate { it.copy(notify = v) } } }
             item { CheckRow("Play adhan sound", settings.adhan) { v -> onUpdate { it.copy(adhan = v) } } }
+            item {
+                Column {
+                    Text("Volume: ${settings.volume}%", style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Slider(value = settings.volume.toFloat(), onValueChange = {
+                        onUpdate { s -> s.copy(volume = it.toInt()) }
+                    }, valueRange = 0f..100f)
+                }
+            }
+            item {
+                val context = LocalContext.current
+                val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+                    uri?.let { onPickSound(it) }
+                }
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ChoiceRow("Sound", listOf("Default" to "bell", "Custom" to "custom"), settings.sound) { v ->
+                        onUpdate { it.copy(sound = v) }
+                    }
+                }
+                if (settings.sound == "custom") {
+                    TextButton(onClick = { picker.launch(arrayOf("audio/*")) }) {
+                        Text("Pick audio file…")
+                    }
+                    Text("Custom file saved as adhan_sound", style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
 
             item { Section("Weather") }
             item { CheckRow("Show weather", settings.weather) { v -> onUpdate { it.copy(weather = v) } } }

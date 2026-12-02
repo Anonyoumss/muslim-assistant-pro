@@ -2,6 +2,8 @@ using System.Linq;
 using System.Text.Json;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Windows.Media.Core;
+using Windows.Media.Playback;
 
 namespace MuslimAssistantPro;
 
@@ -40,10 +42,12 @@ public sealed partial class MainWindow : Window
         _location = new TextBlock { VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(8, 0, 0, 0) };
         var refresh = new Button { Content = "↻", Padding = new Thickness(10) };
         refresh.Click += (_, _) => _ = RefreshAsync();
+        var quran = new Button { Content = "📖", Padding = new Thickness(10), ToolTipService.ToolTip = "Quran" };
+        quran.Click += (_, _) => { _ = new QuranDialog(this).ShowAsync(); };
         var settings = new Button { Content = "⚙", Padding = new Thickness(10) };
         settings.Click += (_, _) => ShowSettings();
         header.Children.Add(_weather); header.Children.Add(_location);
-        header.Children.Add(refresh); header.Children.Add(settings);
+        header.Children.Add(refresh); header.Children.Add(quran); header.Children.Add(settings);
         col.Children.Add(header);
 
         _status = new TextBlock { Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Orange) };
@@ -207,39 +211,128 @@ public sealed partial class MainWindow : Window
         return (21.4225, 39.8262, "Makkah");
     }
 
-    private void ShowSettings()
+    private async void ShowSettings()
     {
-        var panel = new StackPanel { Spacing = 12, MinWidth = 360 };
+        ContentDialog? dlg = null;
+        var panel = new StackPanel { Spacing = 12, MinWidth = 420 };
 
-        panel.Children.Add(new TextBlock { Text = "PRAYER CALCULATION", FontWeight = Microsoft.UI.Text.FontWeights.Bold, FontSize = 12 });
+        // ── Location ──
+        panel.Children.Add(new TextBlock { Text = "LOCATION", FontWeight = Microsoft.UI.Text.FontWeights.Bold, FontSize = 12 });
+        var modeBox = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch };
+        foreach (var (id, label) in new[] { ("auto","Auto (GPS → IP)"), ("gps","GPS only"), ("ip","IP only"), ("manual","Manual") })
+            modeBox.Items.Add(new ComboBoxItem { Content = label, Tag = id });
+        modeBox.SelectedIndex = Math.Max(0, Array.FindIndex(new[] {"auto","gps","ip","manual"}, m => m == AppSettings.LocationMode));
+        panel.Children.Add(modeBox);
+
+        var cityBox = new TextBox { PlaceholderText = "Search city…", HorizontalAlignment = HorizontalAlignment.Stretch };
+        var cityResults = new StackPanel { Spacing = 2 };
+        panel.Children.Add(cityBox); panel.Children.Add(cityResults);
+        cityBox.KeyDown += async (_, e) =>
+        {
+            if (e.Key != Windows.System.VirtualKey.Enter || cityBox.Text.Trim().Length < 2) return;
+            cityResults.Children.Clear();
+            var hits = await PrayerApi.GeocodeAsync(cityBox.Text.Trim());
+            if (hits == null) return;
+            foreach (var h in hits.Take(6))
+            {
+                var btn = new Button
+                {
+                    Content = $"{h.Name}{(string.IsNullOrEmpty(h.Admin1) ? "" : ", " + h.Admin1)}{(string.IsNullOrEmpty(h.Country) ? "" : " — " + h.Country)}",
+                    HorizontalAlignment = HorizontalAlignment.Stretch,
+                    HorizontalContentAlignment = HorizontalAlignment.Left,
+                    Padding = new Thickness(10, 6, 10, 6)
+                };
+                btn.Click += (_, _) =>
+                {
+                    AppSettings.Lat = h.Latitude; AppSettings.Lon = h.Longitude;
+                    AppSettings.LocName = h.Name ?? ""; AppSettings.ManualLocation = true;
+                    AppSettings.LocationMode = "manual";
+                    locInfo.Text = $"Saved: {h.Name}";
+                    _ = RefreshAsync();
+                    dlg?.Hide();
+                };
+                cityResults.Children.Add(btn);
+            }
+        };
+
+        var locInfo = new TextBox { PlaceholderText = "Location name (optional)", Text = AppSettings.LocName,
+            HorizontalAlignment = HorizontalAlignment.Stretch };
+        var coordRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        var latBox = new TextBox { PlaceholderText = "Latitude", Text = AppSettings.ManualLocation ? AppSettings.Lat.ToString("0.####") : "", Width = 140 };
+        var lonBox = new TextBox { PlaceholderText = "Longitude", Text = AppSettings.ManualLocation ? AppSettings.Lon.ToString("0.####") : "", Width = 140 };
+        coordRow.Children.Add(latBox); coordRow.Children.Add(lonBox);
+        panel.Children.Add(locInfo); panel.Children.Add(coordRow);
+
+        var gpsBtn = new Button { Content = "◎ Use GPS now", HorizontalAlignment = HorizontalAlignment.Left };
+        gpsBtn.Click += async (_, _) =>
+        {
+            var g = await PrayerApi.GpsLocateAsync();
+            if (g.HasValue) { AppSettings.Lat = g.Value.lat; AppSettings.Lon = g.Value.lon; AppSettings.LocationMode = "gps"; AppSettings.ManualLocation = false; _ = RefreshAsync(); dlg?.Hide(); }
+        };
+        var ipBtn = new Button { Content = "◎ Use IP location", HorizontalAlignment = HorizontalAlignment.Left };
+        ipBtn.Click += async (_, _) =>
+        {
+            var ip = await PrayerApi.IpLocateAsync();
+            if (ip.HasValue) { AppSettings.Lat = ip.Value.lat; AppSettings.Lon = ip.Value.lon; AppSettings.LocationMode = "ip"; AppSettings.ManualLocation = false; _ = RefreshAsync(); dlg?.Hide(); }
+        };
+        var detectRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        detectRow.Children.Add(gpsBtn); detectRow.Children.Add(ipBtn);
+        panel.Children.Add(detectRow);
+
+        // ── Prayer calculation ──
+        panel.Children.Add(new TextBlock { Text = "PRAYER CALCULATION", FontWeight = Microsoft.UI.Text.FontWeights.Bold, FontSize = 12, Margin = new Thickness(0, 8, 0, 0) });
         var methodBox = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch };
         foreach (var m in PrayerApi.Methods) methodBox.Items.Add(new ComboBoxItem { Content = m.Name });
         methodBox.SelectedIndex = Math.Max(0, Array.FindIndex(PrayerApi.Methods, m => m.Id == AppSettings.Method));
         panel.Children.Add(methodBox);
-
         var schoolBox = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch };
         schoolBox.Items.Add(new ComboBoxItem { Content = "Standard (Shafi, Maliki, Hanbali)" });
         schoolBox.Items.Add(new ComboBoxItem { Content = "Hanafi" });
         schoolBox.SelectedIndex = AppSettings.School;
         panel.Children.Add(schoolBox);
+        var tzBox = new TextBox { PlaceholderText = "Timezone override (e.g. Asia/Riyadh, blank = auto)", Text = AppSettings.TimezoneOverride,
+            HorizontalAlignment = HorizontalAlignment.Stretch };
+        panel.Children.Add(tzBox);
 
-        panel.Children.Add(new TextBlock { Text = "LOCATION", FontWeight = Microsoft.UI.Text.FontWeights.Bold, FontSize = 12, Margin = new Thickness(0, 8, 0, 0) });
-        var locInfo = new TextBlock { Text = AppSettings.ManualLocation ? $"Custom: {AppSettings.LocName}" : "Auto-detected by IP", Opacity = 0.7, FontSize = 12 };
-        panel.Children.Add(locInfo);
-        var latBox = new TextBox { PlaceholderText = "Latitude", Text = AppSettings.ManualLocation ? AppSettings.Lat.ToString("0.####") : "" };
-        var lonBox = new TextBox { PlaceholderText = "Longitude", Text = AppSettings.ManualLocation ? AppSettings.Lon.ToString("0.####") : "" };
-        var nameBox = new TextBox { PlaceholderText = "Location name (optional)", Text = AppSettings.LocName };
-        panel.Children.Add(latBox); panel.Children.Add(lonBox); panel.Children.Add(nameBox);
+        // ── Adhan & alerts ──
+        panel.Children.Add(new TextBlock { Text = "ADHAN & ALERTS", FontWeight = Microsoft.UI.Text.FontWeights.Bold, FontSize = 12, Margin = new Thickness(0, 8, 0, 0) });
+        var volSlider = new Slider { Minimum = 0, Maximum = 100, Value = AppSettings.Volume, Width = 320 };
+        var volLbl = new TextBlock { Text = $"Volume: {AppSettings.Volume}%", FontSize = 12 };
+        volSlider.ValueChanged += (_, _) => { volLbl.Text = $"Volume: {(int)volSlider.Value}%"; };
+        panel.Children.Add(volLbl); panel.Children.Add(volSlider);
+        var soundBox = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch };
+        soundBox.Items.Add(new ComboBoxItem { Content = "Default system sound", Tag = "bell" });
+        soundBox.Items.Add(new ComboBoxItem { Content = "Chime", Tag = "chime" });
+        soundBox.Items.Add(new ComboBoxItem { Content = "Bells", Tag = "bells" });
+        var si = Math.Max(0, soundBox.Items.IndexOf(soundBox.Items.FirstOrDefault(i => (i as ComboBoxItem)?.Tag as string == AppSettings.Sound) ?? soundBox.Items[0]));
+        soundBox.SelectedIndex = si;
+        panel.Children.Add(soundBox);
+        var testBtn = new Button { Content = "🔊 Test sound", HorizontalAlignment = HorizontalAlignment.Left };
+        testBtn.Click += (_, _) =>
+        {
+            try {
+                var player = new MediaPlayer();
+                player.Volume = volSlider.Value / 100.0;
+                // pick a bundled Windows notification sound by name
+                var snd = soundBox.SelectedIndex switch { 1 => "chimes", 2 => "notify", _ => "notify" };
+                player.Source = MediaSource.CreateFromUri(new Uri($"ms-winsoundevent:Notification.{snd}"));
+                player.Play();
+            } catch { }
+        };
+        panel.Children.Add(testBtn);
+        var adhanToggle = new ToggleSwitch { Header = "Play sound at prayer times", IsOn = AppSettings.Adhan };
+        var notifyToggle = new ToggleSwitch { Header = "Show notifications", IsOn = AppSettings.Notify };
+        panel.Children.Add(adhanToggle); panel.Children.Add(notifyToggle);
 
-        panel.Children.Add(new TextBlock { Text = "OPTIONS", FontWeight = Microsoft.UI.Text.FontWeights.Bold, FontSize = 12, Margin = new Thickness(0, 8, 0, 0) });
+        // ── Weather ──
+        panel.Children.Add(new TextBlock { Text = "WEATHER", FontWeight = Microsoft.UI.Text.FontWeights.Bold, FontSize = 12, Margin = new Thickness(0, 8, 0, 0) });
         var wxToggle = new ToggleSwitch { Header = "Show weather", IsOn = AppSettings.WeatherEnabled };
-        var tzBox = new TextBox { PlaceholderText = "Timezone override (e.g. Asia/Riyadh, blank = auto)", Text = AppSettings.TimezoneOverride };
-        panel.Children.Add(wxToggle); panel.Children.Add(tzBox);
+        panel.Children.Add(wxToggle);
 
-        var dlg = new ContentDialog
+        dlg = new ContentDialog
         {
             Title = "Settings",
-            Content = new ScrollViewer { Content = panel },
+            Content = new ScrollViewer { Content = panel, MaxHeight = 560 },
             PrimaryButtonText = "Save",
             CloseButtonText = "Cancel",
             XamlRoot = Content.XamlRoot
@@ -250,14 +343,19 @@ public sealed partial class MainWindow : Window
             AppSettings.School = schoolBox.SelectedIndex;
             AppSettings.WeatherEnabled = wxToggle.IsOn;
             AppSettings.TimezoneOverride = tzBox.Text.Trim();
+            AppSettings.Volume = (int)volSlider.Value;
+            AppSettings.Adhan = adhanToggle.IsOn;
+            AppSettings.Notify = notifyToggle.IsOn;
+            AppSettings.Sound = (soundBox.SelectedItem as ComboBoxItem)?.Tag as string ?? "bell";
             if (double.TryParse(latBox.Text, out var la) && double.TryParse(lonBox.Text, out var lo))
             {
                 AppSettings.ManualLocation = true;
-                AppSettings.Lat = la; AppSettings.Lon = lo; AppSettings.LocName = nameBox.Text.Trim();
+                AppSettings.Lat = la; AppSettings.Lon = lo; AppSettings.LocName = locInfo.Text.Trim();
+                AppSettings.LocationMode = "manual";
             }
-            else AppSettings.ManualLocation = false;
             _ = RefreshAsync();
         };
-        _ = dlg.ShowAsync();
+        await dlg.ShowAsync();
     }
+
 }

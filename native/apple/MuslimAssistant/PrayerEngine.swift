@@ -48,6 +48,25 @@ final class PrayerEngine: ObservableObject {
     var weatherEnabled: Bool { Self.defaults.object(forKey: "weather") as? Bool ?? true }
     var unit: String { Self.defaults.string(forKey: "unit") ?? "celsius" }
     var hijriOffset: Int { Self.defaults.integer(forKey: "hijriOffset") }
+    var volume: Int { Self.defaults.object(forKey: "volume") as? Int ?? 80 }
+    var adhan: Bool { Self.defaults.object(forKey: "adhan") as? Bool ?? false }
+    var notify: Bool { Self.defaults.object(forKey: "notify") as? Bool ?? false }
+    var sound: String { Self.defaults.string(forKey: "sound") ?? "bell" }
+
+    /// Open-Meteo city geocoding — returns (label, lat, lon) hits.
+    func geocode(_ q: String) async -> [(String, Double, Double)] {
+        var c = URLComponents(string: "https://geocoding-api.open-meteo.com/v1/search")!
+        c.queryItems = [.init(name: "name", value: q), .init(name: "count", value: "6"),
+                        .init(name: "language", value: "en"), .init(name: "format", value: "json")]
+        guard let url = c.url,
+              let r: GeoResponse = try? await get(url) else { return [] }
+        return (r.results ?? []).map {
+            let label = [$0.name, $0.admin1, $0.country].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ", ")
+            return (label, $0.latitude, $0.longitude)
+        }
+    }
+    private struct GeoResponse: Codable { var results: [GeoHit]? }
+    private struct GeoHit: Codable { var name: String?; var admin1: String?; var country: String?; var latitude: Double; var longitude: Double }
 
     func refresh() async {
         loading = true; error = nil; defer { loading = false }

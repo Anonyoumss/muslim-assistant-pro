@@ -84,4 +84,33 @@ public static class PrayerApi
         } catch { }
         return null;
     }
+
+    public sealed record GeocodeResponse([property: JsonPropertyName("results")] List<GeoHit>? Results);
+    public sealed record GeoHit([property: JsonPropertyName("name")] string? Name,
+        [property: JsonPropertyName("country")] string? Country,
+        [property: JsonPropertyName("admin1")] string? Admin1,
+        [property: JsonPropertyName("latitude")] double Latitude,
+        [property: JsonPropertyName("longitude")] double Longitude,
+        [property: JsonPropertyName("timezone")] string? Timezone);
+
+    public static async Task<List<GeoHit>?> GeocodeAsync(string q)
+    {
+        try {
+            var url = $"https://geocoding-api.open-meteo.com/v1/search?name={Uri.EscapeDataString(q)}&count=6&language=en&format=json";
+            var r = await Http.GetFromJsonAsync<GeocodeResponse>(url, JsonOpts);
+            return r?.Results;
+        } catch { return null; }
+    }
+
+    /// <summary>Windows location API — needs Location capability in manifest.</summary>
+    public static async Task<(double lat, double lon)?> GpsLocateAsync()
+    {
+        try {
+            var access = await Windows.Devices.Geolocation.Geolocator.RequestAccessAsync();
+            if (access != Windows.Devices.Geolocation.GeolocationAccessStatus.Allowed) return null;
+            var g = new Windows.Devices.Geolocation.Geolocator { DesiredAccuracyInMeters = 500 };
+            var pos = await g.GetGeopositionAsync(TimeSpan.FromSeconds(8), TimeSpan.FromSeconds(10));
+            return (pos.Coordinate.Point.Position.Latitude, pos.Coordinate.Point.Position.Longitude);
+        } catch { return null; }
+    }
 }

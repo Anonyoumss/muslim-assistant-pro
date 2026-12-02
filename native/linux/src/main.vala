@@ -45,7 +45,11 @@ public class MainWindow : Adw.ApplicationWindow {
         b_settings.label = "⚙ Settings";
         b_settings.set_halign (Gtk.Align.FILL);
         b_settings.clicked.connect (() => { pop.hide (); stack.set_visible_child_name ("settings"); });
-        pop_box.append (b_refresh); pop_box.append (b_settings);
+        var b_quran = new Gtk.Button ();
+        b_quran.label = "📖 Quran";
+        b_quran.set_halign (Gtk.Align.FILL);
+        b_quran.clicked.connect (() => { pop.hide (); stack.set_visible_child_name ("quran"); });
+        pop_box.append (b_refresh); pop_box.append (b_quran); pop_box.append (b_settings);
         pop.set_child (pop_box);
         menu_btn.set_popover (pop);
         header.pack_end (menu_btn);
@@ -103,6 +107,7 @@ public class MainWindow : Adw.ApplicationWindow {
 
         stack.add_named (scroll, "main");
         stack.add_named (build_settings_page (), "settings");
+        stack.add_named (build_quran_page (), "quran");
         set_content (stack);
 
         engine.payload_changed.connect (on_payload_changed);
@@ -216,6 +221,56 @@ public class MainWindow : Adw.ApplicationWindow {
 
         // ── Location ──
         form.append (section_label ("LOCATION"));
+
+        // mode picker
+        var mode_store = new Gtk.StringList ();
+        mode_store.append ("Auto (GPS → IP)"); mode_store.append ("GPS only");
+        mode_store.append ("IP only"); mode_store.append ("Manual");
+        var mode_dd = new Gtk.DropDown ();
+        mode_dd.set_model (mode_store);
+        var modes = { "auto", "gps", "ip", "manual" };
+        int mi = 0;
+        foreach (var m in modes) { if (m == engine.get_location_mode ()) break; mi++; }
+        mode_dd.set_selected (mi);
+        mode_dd.notify["selected"].connect (() => {
+            int sel = mode_dd.get_selected ();
+            if (sel >= 0) engine.set_location_mode (modes[sel]);
+        });
+        form.append (field_row ("Detect via", mode_dd));
+
+        // city search
+        var city_e = new Gtk.Entry ();
+        city_e.placeholder_text = "Search city (e.g. Cairo, London)…";
+        form.append (field_row ("City", city_e));
+        var city_results = new Gtk.Box (Gtk.Orientation.VERTICAL, 2);
+        form.append (city_results);
+        city_e.activate.connect (() => {
+            var q = city_e.get_text ().strip ();
+            if (q.length < 2) return;
+            // clear old
+            Widget c;
+            while ((c = city_results.get_first_child ()) != null) city_results.remove (c);
+            engine.geocode.begin (q, (obj, res) => {
+                try {
+                    var hits = engine.geocode.end (res);
+                    if (hits == null) return;
+                    foreach (var h in hits) {
+                        var hb = new Gtk.Button ();
+                        hb.label = h[0]; hb.set_halign (Gtk.Align.FILL);
+                        hb.add_css_class ("flat");
+                        hb.clicked.connect (() => {
+                            double la = double.parse (h[1]); double lo = double.parse (h[2]);
+                            engine.set_manual_location (la, lo, h[3]);
+                            loc_status.set_text ("Using: " + h[3]);
+                            Widget x;
+                            while ((x = city_results.get_first_child ()) != null) city_results.remove (x);
+                        });
+                        city_results.append (hb);
+                    }
+                } catch (Error e) { }
+            });
+        });
+
         var loc_status = new Gtk.Label ("");
         loc_status.set_xalign (0); loc_status.add_css_class ("dim-label");
         loc_status.set_wrap (true);
@@ -255,6 +310,53 @@ public class MainWindow : Adw.ApplicationWindow {
         });
         loc_btns.append (apply_loc); loc_btns.append (auto_loc);
         form.append (loc_btns);
+        var quick_btns = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 8);
+        var gps_btn = new Gtk.Button (); gps_btn.label = "◎ GPS now";
+        gps_btn.clicked.connect (() => { engine.set_location_mode ("gps"); });
+        var ip_btn = new Gtk.Button (); ip_btn.label = "◎ IP location";
+        ip_btn.clicked.connect (() => { engine.set_location_mode ("ip"); });
+        quick_btns.append (gps_btn); quick_btns.append (ip_btn);
+        form.append (quick_btns);
+
+        // ── Adhan & alerts ──
+        form.append (section_label ("ADHAN & ALERTS"));
+        var notify_row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 12);
+        var notify_lbl = new Gtk.Label ("Notifications"); notify_lbl.set_xalign (0); notify_lbl.set_hexpand (true);
+        var notify_sw = new Gtk.Switch (); notify_sw.set_active (engine.get_notify ());
+        notify_sw.notify["active"].connect (() => engine.set_notify (notify_sw.active));
+        notify_row.append (notify_lbl); notify_row.append (notify_sw);
+        form.append (notify_row);
+        var adhan_row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 12);
+        var adhan_lbl = new Gtk.Label ("Play adhan sound"); adhan_lbl.set_xalign (0); adhan_lbl.set_hexpand (true);
+        var adhan_sw = new Gtk.Switch (); adhan_sw.set_active (engine.get_adhan ());
+        adhan_sw.notify["active"].connect (() => engine.set_adhan (adhan_sw.active));
+        adhan_row.append (adhan_lbl); adhan_row.append (adhan_sw);
+        form.append (adhan_row);
+        var vol_row = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 12);
+        var vol_lbl = new Gtk.Label ("Volume: %d%%".printf (engine.get_volume ())); vol_lbl.set_xalign (0);
+        vol_lbl.set_width_chars (14);
+        var vol_scale = new Gtk.Scale.with_range (Gtk.Orientation.HORIZONTAL, 0, 100, 5);
+        vol_scale.set_value (engine.get_volume ()); vol_scale.set_hexpand (true);
+        vol_scale.value_changed.connect (() => {
+            engine.set_volume ((int) vol_scale.get_value ());
+            vol_lbl.set_text ("Volume: %d%%".printf (engine.get_volume ()));
+        });
+        vol_row.append (vol_lbl); vol_row.append (vol_scale);
+        form.append (vol_row);
+        var sound_dd = new Gtk.DropDown ();
+        var snd_store = new Gtk.StringList ();
+        snd_store.append ("Default"); snd_store.append ("Chime"); snd_store.append ("Bell");
+        sound_dd.set_model (snd_store);
+        var snds = { "bell", "chime", "bong" };
+        foreach (var sd in snds) { if (sd == engine.get_sound ()) break; sound_dd.set_selected (sound_dd.get_selected () + 1); }
+        sound_dd.notify["selected"].connect (() => {
+            int sel = sound_dd.get_selected ();
+            if (sel >= 0) engine.set_sound (snds[sel]);
+        });
+        form.append (field_row ("Sound", sound_dd));
+        var test_btn = new Gtk.Button (); test_btn.label = "🔊 Test sound";
+        test_btn.clicked.connect (() => { engine.play_test_sound (); });
+        form.append (test_btn);
 
         // ── Weather ──
         form.append (section_label ("WEATHER"));
@@ -268,6 +370,82 @@ public class MainWindow : Adw.ApplicationWindow {
 
         scroll.set_child (form);
         page.append (scroll);
+        return page;
+    }
+
+    private Gtk.Widget build_quran_page () {
+        var page = new Gtk.Box (Gtk.Orientation.VERTICAL, 12);
+        page.set_margin_start (16); page.set_margin_end (16); page.set_margin_top (16);
+
+        var back = new Gtk.Button ();
+        back.label = "‹ Back"; back.add_css_class ("flat");
+        back.clicked.connect (() => stack.set_visible_child_name ("main"));
+        page.append (back);
+
+        var title = new Gtk.Label ("Quran"); title.add_css_class ("title-1"); title.set_xalign (0);
+        page.append (title);
+
+        var scroll = new Gtk.ScrolledWindow (); scroll.set_vexpand (true);
+        var form = new Gtk.Box (Gtk.Orientation.VERTICAL, 10);
+        form.set_margin_bottom (24);
+
+        var surah_store = new Gtk.StringList ();
+        var reciter_store = new Gtk.StringList ();
+        // lazily filled by engine signals — placeholder now
+        var surah_dd = new Gtk.DropDown ();
+        surah_dd.set_model (surah_store);
+        var reciter_dd = new Gtk.DropDown ();
+        reciter_dd.set_model (reciter_store);
+        form.append (field_row ("Surah", surah_dd));
+        form.append (field_row ("Reciter", reciter_dd));
+
+        var play_btn = new Gtk.Button (); play_btn.label = "▶ Play surah";
+        play_btn.add_css_class ("suggested-action");
+        play_btn.clicked.connect (() => {
+            int si = surah_dd.get_selected (); int ri = reciter_dd.get_selected ();
+            if (si >= 0 && ri >= 0)
+                engine.quran_play_surah (si, ri);
+        });
+        var stop_btn = new Gtk.Button (); stop_btn.label = "■ Stop";
+        stop_btn.clicked.connect (() => engine.quran_stop ());
+        var btns = new Gtk.Box (Gtk.Orientation.HORIZONTAL, 8);
+        btns.append (play_btn); btns.append (stop_btn);
+        form.append (btns);
+
+        var status = new Gtk.Label ("Loading…"); status.add_css_class ("dim-label"); status.set_xalign (0);
+        form.append (status);
+
+        // ayah list
+        var ayah_list = new Gtk.ListBox ();
+        ayah_list.set_selection_mode (Gtk.SelectionMode.NONE);
+        var ayah_scroll = new Gtk.ScrolledWindow ();
+        ayah_scroll.set_child (ayah_list); ayah_scroll.set_vexpand (true);
+        ayah_scroll.set_min_content_height (300);
+        form.append (ayah_scroll);
+
+        scroll.set_child (form);
+        page.append (scroll);
+
+        // load metadata async
+        engine.quran_ready.connect ((names, recs) => {
+            surah_store.remove_all ();
+            foreach (var n in names) surah_store.append (n);
+            reciter_store.remove_all ();
+            foreach (var r in recs) reciter_store.append (r);
+            status.set_text ("Pick a surah and reciter, then play.");
+        });
+        engine.quran_status.connect ((t) => status.set_text (t));
+        engine.quran_ayahs.connect ((rows) => {
+            ayah_list.remove_all ();
+            foreach (var r in rows) {
+                var lb = new Gtk.ListBoxRow ();
+                var l = new Gtk.Label (r); l.set_xalign (0); l.set_wrap (true);
+                l.set_max_width_chars (70);
+                lb.set_child (l);
+                ayah_list.append (lb);
+            }
+        });
+        engine.load_quran_meta ();
         return page;
     }
 

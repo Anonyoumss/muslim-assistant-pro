@@ -29,6 +29,13 @@ public class Payload : Object {
 
 public class PrayerEngine : Object {
     public signal void payload_changed ();
+    public signal void quran_ready (Gee.ArrayList<string> surah_names, Gee.ArrayList<string> reciter_names);
+    public signal void quran_status (string text);
+    public signal void quran_ayahs (Gee.ArrayList<string> rows);
+
+    private Gee.ArrayList<int> quran_surah_nums = new Gee.ArrayList<int> ();
+    private Gee.ArrayList<int> quran_reciter_ids = new Gee.ArrayList<int> ();
+
     public Payload? payload { get; private set; }
     public string last_error { get; private set; default = ""; }
 
@@ -40,6 +47,11 @@ public class PrayerEngine : Object {
     private double manual_lon = 39.8262;
     private string manual_name = "";
     private bool weather_enabled = true;
+    private string location_mode = "auto";   // auto | gps | ip | manual
+    private int volume = 80;
+    private string sound = "bell";
+    private bool adhan = false;
+    private bool notify = false;
     private File settings_file;
 
     public static string[] method_names = {
@@ -68,6 +80,11 @@ public class PrayerEngine : Object {
         manual_lon = kc.get_double ("location", "lon", 39.8262);
         manual_name = kc.get_string ("location", "name") ?? "";
         weather_enabled = kc.get_boolean ("weather", "enabled", true);
+        location_mode = kc.get_string ("location", "mode") ?? "auto";
+        volume = kc.get_integer ("sound", "volume", 80);
+        sound = kc.get_string ("sound", "name") ?? "bell";
+        adhan = kc.get_boolean ("sound", "adhan", false);
+        notify = kc.get_boolean ("sound", "notify", false);
     }
 
     private void save_settings () {
@@ -80,6 +97,11 @@ public class PrayerEngine : Object {
         kc.set_double ("location", "lon", manual_lon);
         kc.set_string ("location", "name", manual_name);
         kc.set_boolean ("weather", "enabled", weather_enabled);
+        kc.set_string ("location", "mode", location_mode);
+        kc.set_integer ("sound", "volume", volume);
+        kc.set_string ("sound", "name", sound);
+        kc.set_boolean ("sound", "adhan", adhan);
+        kc.set_boolean ("sound", "notify", notify);
         try {
             kc.save_to_file (settings_file.get_path ());
         } catch (Error e) { warning ("settings save: %s", e.message); }
@@ -92,9 +114,21 @@ public class PrayerEngine : Object {
     public int get_method () { return method; }
     public int get_school () { return school; }
 
+    public void set_location_mode (string m) { location_mode = m; save_settings (); refresh (); }
+    public string get_location_mode () { return location_mode; }
+    public void set_volume (int v) { volume = v; save_settings (); }
+    public int get_volume () { return volume; }
+    public void set_sound (string s2) { sound = s2; save_settings (); }
+    public string get_sound () { return sound; }
+    public void set_adhan (bool on) { adhan = on; save_settings (); }
+    public bool get_adhan () { return adhan; }
+    public void set_notify (bool on) { notify = on; save_settings (); }
+    public bool get_notify () { return notify; }
+
     public void set_manual_location (double lat, double lon, string name) {
         manual_lat = lat; manual_lon = lon; manual_name = name;
         manual_location = true;
+        location_mode = "manual";
         save_settings ();
         refresh ();
     }
@@ -124,12 +158,25 @@ public class PrayerEngine : Object {
         // Location: manual settings (GSettings would go here) else IP geolocation
         double lat = 21.4225, lon = 39.8262;
         string loc_name = "Makkah";
-        if (manual_location) {
+        bool got_loc = false;
+        // GPS via GeoClue when requested
+        if (location_mode == "gps") {
+            var g = yield gps_locate ();
+            if (g != null) {
+                lat = g.get_double_at (0); lon = g.get_double_at (1);
+                loc_name = "GPS"; got_loc = true;
+            }
+        }
+        // manual saved coords
+        if (!got_loc && manual_location && location_mode != "ip" && location_mode != "gps") {
             lat = manual_lat; lon = manual_lon;
             loc_name = manual_name != "" ? manual_name : "Custom location";
+            got_loc = true;
         }
-        var ip = manual_location ? null : yield fetch_json ("https://ipwho.is/");
-        if (ip != null) {
+        // IP fallback / explicit
+        if (!got_loc || location_mode == "ip") {
+            var ip = yield fetch_json ("https://ipwho.is/");
+            if (ip != null) {
             var ok = gm(ip,"success");
             if (ok != null && ok.get_boolean () &&
                 gm(ip,"latitude") != null && gm(ip,"longitude") != null) {
@@ -139,6 +186,7 @@ public class PrayerEngine : Object {
                 loc_name = "%s, %s".printf (
                     city != null ? city.get_string () : "Detected",
                     country != null ? country.get_string () : "");
+            }
             }
         }
 
@@ -290,5 +338,149 @@ public class PrayerEngine : Object {
         case 16: return "Dubai"; case 17: return "JAKIM"; case 18: return "Tunisia";
         case 19: return "Algeria"; default: return "Custom";
         }
+    }
+    /* ── Adhan test sound ── */
+    public void play_test_sound () {
+        try {
+            var p = new GLib.Process ({ flags: GLib.ProcessFlags.STDOUT_PIPE });
+            if (sound == "chime" || sound == "bong")
+                p.command ("paplay", "/usr/share/sounds/freedesktop/stereo/bell.oga");
+            else
+                p.command ("paplay", "/usr/share/sounds/freedesktop/stereo/complete.oga");
+            p.init ();
+        } catch (Error e) { quran_status ("No sound player found"); }
+    }
+
+    /* ── Quran player ── */
+    public async void load_quran_meta () {
+        var sj = yield fetch_json ("https://api.alquran.cloud/v1/surah");
+        var ej = yield fetch_json ("https://api.alquran.cloud/v1/edition?format=audio&type=recitation");
+        var names = new Gee.ArrayList<string> ();
+        var recs = new Gee.ArrayList<string> ();
+        quran_surah_nums.clear (); quran_reciter_ids.clear ();
+        if (sj != null && gm(sj,"data") != null) {
+            var arr = gm(sj,"data").get_array ();
+            if (arr != null)
+                for (int i = 0; i < arr.get_n_elements (); i++) {
+                    var el = arr.get_object (i);
+                    if (el == null) continue;
+                    var num = gm(el,"number") != null ? gm(el,"number").get_int () : 0;
+                    var en = gm(el,"englishName") != null ? gm(el,"englishName").get_string () : "";
+                    var ar = gm(el,"name") != null ? gm(el,"name").get_string () : "";
+                    names.add ("%d. %s — %s".printf ((int) num, en, ar));
+                    quran_surah_nums.add ((int) num);
+                }
+        }
+        if (ej != null && gm(ej,"data") != null) {
+            var arr = gm(ej,"data").get_array ();
+            if (arr != null)
+                for (int i = 0; i < arr.get_n_elements () && i < 60; i++) {
+                    var el = arr.get_object (i);
+                    if (el == null) continue;
+                    var id = gm(el,"identifier") != null ? gm(el,"identifier").get_int () : 0;
+                    var en = gm(el,"englishName") != null ? gm(el,"englishName").get_string () : "";
+                    recs.add ("%s (%d)".printf (en, (int) id));
+                    quran_reciter_ids.add ((int) id);
+                }
+        }
+        quran_ready (names, recs);
+    }
+
+    public void quran_play_surah (int surah_idx, int reciter_idx) {
+        if (surah_idx < 0 || surah_idx >= quran_surah_nums.size || reciter_idx < 0 || reciter_idx >= quran_reciter_ids.size) return;
+        int num = quran_surah_nums[surah_idx];
+        int rid = quran_reciter_ids[reciter_idx];
+        var url = "https://cdn.islamic.network/quran/audio-surah/%d/%d.mp3".printf (rid, num);
+        quran_status ("Loading surah %d…".printf (num));
+        play_url (url, null, surah_idx, 1);
+    }
+
+    public void quran_play_ayah (int surah_idx, int ayah_num) {
+        if (surah_idx < 0 || surah_idx >= quran_surah_nums.size) return;
+        var rid = quran_reciter_ids.size > 0 ? quran_reciter_ids[0] : 1;
+        int num = quran_surah_nums[surah_idx];
+        var url = "https://cdn.islamic.network/quran/audio/%d/%03d.mp3".printf (rid, ayah_num);
+        quran_status ("Playing ayah %d…".printf (ayah_num));
+        play_url (url, null, surah_idx, ayah_num);
+    }
+
+    private void play_url (string url, string? label, int surah_idx, int ayah) {
+        quran_stop ();
+        quran_download_and_play (url);
+    }
+
+    private GLib.Process? quran_proc;
+    private string? quran_tmp;
+
+    private async void quran_download_and_play (string url) {
+        try {
+            quran_tmp = "/tmp/map-quran-%d.mp3".printf ((int) GLib.Random.int_range (0, 999999));
+            var f = File.new_for_path (quran_tmp);
+            var out = yield f.replace_contents_async (null, GLib.FileCreateFlags.REPLACE_DESTINATION,
+                null, GLib.FileOutputStreamCreateFlags.NONE, null);
+            var msg = new Soup.Message ("GET", url);
+            var bytes = yield session.send_and_read_async (msg, GLib.Priority.DEFAULT, null);
+            if (bytes == null) throw new FileError.FAILED ("download failed");
+            bytes.get_data ().save_to_stream (out);
+            yield out.close_async ();
+            // play via mpv (preferred) or paplay fallback
+            try {
+                quran_proc = new GLib.Process ({ flags: GLib.ProcessFlags.STDOUT_PIPE | GLib.ProcessFlags.STDERR_PIPE });
+                quran_proc.command ("mpv", "--really-quiet", "--no-video", quran_tmp);
+                quran_proc.init ();
+            } catch (Error e1) {
+                try {
+                    quran_proc = new GLib.Process ({ flags: GLib.ProcessFlags.STDOUT_PIPE });
+                    quran_proc.command ("paplay", quran_tmp);
+                    quran_proc.init ();
+                } catch (Error e2) { quran_status ("No audio player (install mpv or pulseaudio-utils)"); }
+            }
+            quran_status ("▶ Playing — tap Stop to end");
+        } catch (Error e) { quran_status ("Playback error: %s".printf (e.message)); }
+    }
+
+    public void quran_stop () {
+        try { if (quran_proc != null) { quran_proc.force_exit (); quran_proc = null; } } catch (Error e) { }
+        if (quran_tmp != null) { try { FileUtils.unlink (quran_tmp); } catch (Error e) { } quran_tmp = null; }
+        quran_status ("Stopped");
+    }
+
+    /* ── GeoClue GPS ── */
+    private async Gee.ArrayList<double>? gps_locate () {
+        try {
+            var loc = new Geoclue.Simple ();
+            loc.start ();
+            loc.locate ();          // async blocking-ish; uses GeoClue DBus
+            var l = loc.get_location ();
+            var out = new Gee.ArrayList<double> ();
+            out.add (l.get_latitude ()); out.add (l.get_longitude ());
+            loc.stop ();
+            return out;
+        } catch (Error e) { return null; }
+    }
+
+    /* ── City search via Open-Meteo geocoding ── */
+    public async Gee.ArrayList<string[]>? geocode (string query) {
+        var url = "https://geocoding-api.open-meteo.com/v1/search?name=%s&count=6&language=en&format=json"
+            .printf (Uri.escape_string (query));
+        var j = yield fetch_json (url);
+        if (j == null || gm(j,"results") == null) return null;
+        var results = gm(j,"results");
+        var arr = results.get_array ();
+        if (arr == null) return null;
+        var out = new Gee.ArrayList<string[]> ();
+        var n = arr.get_n_elements ();
+        for (int i = 0; i < n; i++) {
+            var el = arr.get_object (i);
+            if (el == null) continue;
+            var name = el.get_member ("name") != null ? el.get_member ("name").get_string () : "";
+            var ctry = el.get_member ("country") != null ? el.get_member ("country").get_string () : "";
+            var a1 = el.get_member ("admin1") != null ? el.get_member ("admin1").get_string () : "";
+            var lat = el.get_member ("latitude") != null ? el.get_member ("latitude").get_double () : 0;
+            var lon = el.get_member ("longitude") != null ? el.get_member ("longitude").get_double () : 0;
+            var label = "%s, %s%s".printf (name, a1 != "" ? a1 + ", " : "", ctry);
+            out.add (new string[] { label, lat.to_string (), lon.to_string (), name });
+        }
+        return out;
     }
 }
