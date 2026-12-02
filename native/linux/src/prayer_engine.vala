@@ -27,6 +27,13 @@ public class Payload : Object {
     public int64 updated_at { get; set; default = 0; }
 }
 
+public class GeoHit : Object {
+    public string label { get; set; default = ""; }
+    public string name { get; set; default = ""; }
+    public double lat { get; set; default = 0; }
+    public double lon { get; set; default = 0; }
+}
+
 public class PrayerEngine : Object {
     public signal void payload_changed ();
     public signal void quran_ready (Gee.ArrayList<string> surah_names, Gee.ArrayList<string> reciter_names);
@@ -73,6 +80,7 @@ public class PrayerEngine : Object {
         if (!settings_file.query_exists ()) return;
         var kc = new KeyFile ();
         try { kc.load_from_file (settings_file.get_path (), KeyFileFlags.NONE); } catch { return; }
+        try {
         if (kc.has_key ("prayer", "method")) method = kc.get_integer ("prayer", "method");
         if (kc.has_key ("prayer", "school")) school = kc.get_integer ("prayer", "school");
         if (kc.has_key ("location", "manual")) manual_location = kc.get_boolean ("location", "manual");
@@ -85,6 +93,7 @@ public class PrayerEngine : Object {
         if (kc.has_key ("sound", "name")) sound = kc.get_string ("sound", "name") ?? "bell";
         if (kc.has_key ("sound", "adhan")) adhan = kc.get_boolean ("sound", "adhan");
         if (kc.has_key ("sound", "notify")) notify = kc.get_boolean ("sound", "notify");
+        } catch (Error e) { }
     }
 
     private void save_settings () {
@@ -344,7 +353,7 @@ public class PrayerEngine : Object {
         var f = sound == "chime" || sound == "bong"
             ? "/usr/share/sounds/freedesktop/stereo/bell.oga"
             : "/usr/share/sounds/freedesktop/stereo/complete.oga";
-        try { GLib.spawn_command_line_async ("paplay '%s'".printf (f)); }
+        try { Process.spawn_command_line_async ("paplay '%s'".printf (f)); }
         catch (Error e) { quran_status ("No sound player found"); }
     }
 
@@ -358,8 +367,8 @@ public class PrayerEngine : Object {
         if (sj != null && gm(sj,"data") != null) {
             var arr = gm(sj,"data").get_array ();
             if (arr != null)
-                for (int i = 0; i < arr.get_n_elements (); i++) {
-                    var el = arr.get_object (i);
+                for (int i = 0; i < arr.get_length (); i++) {
+                    var el = arr.get_element (i);
                     if (el == null) continue;
                     var num = gm(el,"number") != null ? gm(el,"number").get_int () : 0;
                     var en = gm(el,"englishName") != null ? gm(el,"englishName").get_string () : "";
@@ -371,8 +380,8 @@ public class PrayerEngine : Object {
         if (ej != null && gm(ej,"data") != null) {
             var arr = gm(ej,"data").get_array ();
             if (arr != null)
-                for (int i = 0; i < arr.get_n_elements () && i < 60; i++) {
-                    var el = arr.get_object (i);
+                for (int i = 0; i < arr.get_length () && i < 60; i++) {
+                    var el = arr.get_element (i);
                     if (el == null) continue;
                     var id = gm(el,"identifier") != null ? gm(el,"identifier").get_int () : 0;
                     var en = gm(el,"englishName") != null ? gm(el,"englishName").get_string () : "";
@@ -407,10 +416,10 @@ public class PrayerEngine : Object {
         quran_stop ();
         var cmd = "mpv --really-quiet --no-video '%s'".printf (url.replace ("'", ""));
         try {
-            GLib.spawn_command_line_async (cmd);
+            Process.spawn_command_line_async (cmd);
         } catch (Error e1) {
             try {
-                GLib.spawn_command_line_async ("paplay '%s'".printf (url.replace ("'", "")));
+                Process.spawn_command_line_async ("paplay '%s'".printf (url.replace ("'", "")));
             } catch (Error e2) { quran_status ("No audio player (install mpv or pulseaudio-utils)"); }
         }
         quran_status ("Loading…");
@@ -418,8 +427,9 @@ public class PrayerEngine : Object {
 
     public void quran_stop () {
         // best-effort: kill mpv/paplay children spawned for playback
-        try { GLib.spawn_command_line_sync ("pkill -f 'mpv --really-quiet'", null, null, null, null); } catch (Error e) { }
-        try { GLib.spawn_command_line_sync ("pkill -f 'paplay http'", null, null, null, null); } catch (Error e) { }
+        string so, se; int st;
+        try { Process.spawn_command_line_sync ("pkill -f 'mpv --really-quiet'", out so, out se, out st); } catch (Error e) { }
+        try { Process.spawn_command_line_sync ("pkill -f 'paplay http'", out so, out se, out st); } catch (Error e) { }
         quran_status ("Stopped");
     }
 
@@ -431,7 +441,7 @@ public class PrayerEngine : Object {
     }
 
     /* ── City search via Open-Meteo geocoding ── */
-    public async Gee.ArrayList<string[]>? geocode (string query) {
+    public async Gee.ArrayList<GeoHit>? geocode (string query) {
         var url = "https://geocoding-api.open-meteo.com/v1/search?name=%s&count=6&language=en&format=json"
             .printf (Uri.escape_string (query));
         var j = yield fetch_json (url);
@@ -440,9 +450,9 @@ public class PrayerEngine : Object {
         var arr = results.get_array ();
         if (arr == null) return null;
         var out = new Gee.ArrayList<string[]> ();
-        var n = arr.get_n_elements ();
+        var n = arr.get_length ();
         for (int i = 0; i < n; i++) {
-            var el = arr.get_object (i);
+            var el = arr.get_element (i);
             if (el == null) continue;
             var name = el.get_member ("name") != null ? el.get_member ("name").get_string () : "";
             var ctry = el.get_member ("country") != null ? el.get_member ("country").get_string () : "";
@@ -450,7 +460,7 @@ public class PrayerEngine : Object {
             var lat = el.get_member ("latitude") != null ? el.get_member ("latitude").get_double () : 0;
             var lon = el.get_member ("longitude") != null ? el.get_member ("longitude").get_double () : 0;
             var label = "%s, %s%s".printf (name, a1 != "" ? a1 + ", " : "", ctry);
-            out.add (new string[] { label, lat.to_string (), lon.to_string (), name });
+            out.add (new GeoHit () { label = label, name = name, lat = lat, lon = lon });
         }
         return out;
     }

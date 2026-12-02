@@ -194,9 +194,9 @@ public class MainWindow : Adw.ApplicationWindow {
 
         // ── Calculation method ──
         form.append (section_label ("PRAYER CALCULATION"));
-        var method_store = new Gtk.StringList ();
+        var method_store = new Gtk.StringList (new string[0]);
         foreach (var n in PrayerEngine.method_names) method_store.append (n);
-        var method_dd = new Gtk.DropDown ();
+        var method_dd = new Gtk.DropDown (null, null);
         method_dd.set_model (method_store);
         // select current method
         for (int i = 0; i < PrayerEngine.method_ids.length; i++)
@@ -207,10 +207,10 @@ public class MainWindow : Adw.ApplicationWindow {
         });
         form.append (field_row ("Method", method_dd));
 
-        var school_store = new Gtk.StringList ();
+        var school_store = new Gtk.StringList (new string[0]);
         school_store.append ("Standard (Shafi, Maliki, Hanbali)");
         school_store.append ("Hanafi");
-        var school_dd = new Gtk.DropDown ();
+        var school_dd = new Gtk.DropDown (null, null);
         school_dd.set_model (school_store);
         school_dd.set_selected (engine.get_school ());
         school_dd.notify["selected"].connect (() => {
@@ -223,10 +223,10 @@ public class MainWindow : Adw.ApplicationWindow {
         form.append (section_label ("LOCATION"));
 
         // mode picker
-        var mode_store = new Gtk.StringList ();
+        var mode_store = new Gtk.StringList (new string[0]);
         mode_store.append ("Auto (GPS → IP)"); mode_store.append ("GPS only");
         mode_store.append ("IP only"); mode_store.append ("Manual");
-        var mode_dd = new Gtk.DropDown ();
+        var mode_dd = new Gtk.DropDown (null, null);
         mode_dd.set_model (mode_store);
         var modes = { "auto", "gps", "ip", "manual" };
         int mi = 0;
@@ -256,12 +256,11 @@ public class MainWindow : Adw.ApplicationWindow {
                     if (hits == null) return;
                     foreach (var h in hits) {
                         var hb = new Gtk.Button ();
-                        hb.label = h[0]; hb.set_halign (Gtk.Align.FILL);
+                        hb.label = h.label; hb.set_halign (Gtk.Align.FILL);
                         hb.add_css_class ("flat");
                         hb.clicked.connect (() => {
-                            double la = double.parse (h[1]); double lo = double.parse (h[2]);
-                            engine.set_manual_location (la, lo, h[3]);
-                            loc_status.set_text ("Using: " + h[3]);
+                            engine.set_manual_location (h.lat, h.lon, h.name);
+                            loc_status.set_text ("Using: " + h.name);
                             Widget x;
                             while ((x = city_results.get_first_child ()) != null) city_results.remove (x);
                         });
@@ -343,8 +342,8 @@ public class MainWindow : Adw.ApplicationWindow {
         });
         vol_row.append (vol_lbl); vol_row.append (vol_scale);
         form.append (vol_row);
-        var sound_dd = new Gtk.DropDown ();
-        var snd_store = new Gtk.StringList ();
+        var sound_dd = new Gtk.DropDown (null, null);
+        var snd_store = new Gtk.StringList (new string[0]);
         snd_store.append ("Default"); snd_store.append ("Chime"); snd_store.append ("Bell");
         sound_dd.set_model (snd_store);
         var snds = { "bell", "chime", "bong" };
@@ -389,12 +388,12 @@ public class MainWindow : Adw.ApplicationWindow {
         var form = new Gtk.Box (Gtk.Orientation.VERTICAL, 10);
         form.set_margin_bottom (24);
 
-        var surah_store = new Gtk.StringList ();
-        var reciter_store = new Gtk.StringList ();
+        var surah_store = new Gtk.StringList (new string[0]);
+        var reciter_store = new Gtk.StringList (new string[0]);
         // lazily filled by engine signals — placeholder now
-        var surah_dd = new Gtk.DropDown ();
+        var surah_dd = new Gtk.DropDown (null, null);
         surah_dd.set_model (surah_store);
-        var reciter_dd = new Gtk.DropDown ();
+        var reciter_dd = new Gtk.DropDown (null, null);
         reciter_dd.set_model (reciter_store);
         form.append (field_row ("Surah", surah_dd));
         form.append (field_row ("Reciter", reciter_dd));
