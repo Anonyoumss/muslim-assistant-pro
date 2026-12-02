@@ -7,8 +7,8 @@
 **Live Islamic prayer times, countdowns, Hijri calendar & weather — one codebase for every platform.**
 
 [![License: Unlicense](https://img.shields.io/badge/License-Unlicense-blue.svg)](LICENSE)
-[![Web](https://img.shields.io/badge/web-PWA%20%C2%B7%20GitHub%20Pages-4285F4?logo=googlechrome&logoColor=white)](https://anonyoumss.github.io/muslim-assistant-pro/)
-[![Flutter web](https://img.shields.io/badge/web-Flutter%20build-02569B?logo=flutter&logoColor=white)](https://anonyoumss.github.io/muslim-assistant-pro/flutter/)
+[![Site](https://img.shields.io/badge/site-Landing%20%C2%B7%20GitHub%20Pages-4285F4?logo=githubpages&logoColor=white)](https://anonyoumss.github.io/muslim-assistant-pro/)
+[![Web app](https://img.shields.io/badge/web-PWA%20%C2%B7%20Material%203-4285F4?logo=googlechrome&logoColor=white)](https://anonyoumss.github.io/muslim-assistant-pro/app/)
 [![Flutter](https://img.shields.io/badge/app-Flutter%203-02569B?logo=flutter&logoColor=white)](flutter_app/)
 [![Android](https://img.shields.io/badge/Android-APK%20%2B%20AAB-3DDC84?logo=android&logoColor=white)](#releases)
 [![Apple](https://img.shields.io/badge/iOS%20%26%20macOS-WidgetKit-black?logo=apple)](widgets/)
@@ -35,7 +35,9 @@ adhan notifications, and **native home-screen widgets on every platform**.
 | 🧮 | **18 methods** | MWL, ISNA, Umm al-Qura, Karachi, Egypt, France, Kuwait, Gulf, Diyanet… |
 | 🌙 | **Smart adjustments** | Ramadan Isha +30 (Umm al-Qura), Asr school (Shafi'i/Hanafi), high-latitude rules, DST modes |
 | 🎚️ | **Manual offsets** | Per-prayer ±60 min for any calculation drift or local convention |
-| 📍 | **Smart location** | GPS → IP fallback → city search → manual lat/lon + timezone |
+| 📍 | **Smart location** | GPS → IP → city search → manual lat/lon, per-mode override (GPS-only / IP-only / saved) |
+| 📖 | **Quran player** | Surah/juz browsing, 176 reciters, synced ayah audio (AlQuran Cloud) on every platform |
+| 🎚️ | **Mega-settings** | Volume slider, adhan sound picker (incl. custom file on web/Android), notification toggles, accent color + background styling |
 | 🌦️ | **Live weather** | Temp, feels-like, high/low, condition icon (Open-Meteo) |
 | 🔔 | **Adhan & alerts** | Per-prayer notifications, X-minutes-before reminders, custom audio |
 | 🎨 | **Material 3 Expressive** | Pill badges, surface hierarchy, tabular numerals, dark/light themes |
@@ -61,12 +63,11 @@ adhan notifications, and **native home-screen widgets on every platform**.
 
 ### 🌐 Web app — instant, no install
 
-Two web builds are deployed on **GitHub Pages**:
+The **landing page** is at the repo root; the **PWA** lives at `/app/` — both
+on **GitHub Pages**:
 
-- **Native-quality PWA** (vanilla JS, Material 3 Expressive):
-  https://anonyoumss.github.io/muslim-assistant-pro/
-- **Flutter web build** (same Flutter codebase as the mobile apps):
-  https://anonyoumss.github.io/muslim-assistant-pro/flutter/
+- **Landing page:** https://anonyoumss.github.io/muslim-assistant-pro/
+- **Web app (PWA, Material 3 Expressive):** https://anonyoumss.github.io/muslim-assistant-pro/app/
 
 Or run the PWA locally:
 
@@ -139,7 +140,7 @@ or use the **Review / feedback** issue template — bug reports and feature
 requests have their own templates too.
 
 Roadmap: Windows/Linux desktop widgets, localization/RTL, Qibla (opt-in),
-signed store releases.
+per-prayer custom ringtones, signed store releases.
 
 This project is dedicated to the public domain — fork it, ship it, modify it,
 no strings attached.
