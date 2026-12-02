@@ -54,10 +54,9 @@ struct QuranView: View {
     }
 
     private func load() async {
-        async let s: Wrap<[Surah]>? = get("https://api.alquran.cloud/v1/surah")
-        async let e: Wrap<[Edition]>? = get("https://api.alquran.cloud/v1/edition?format=audio&type=recitation")
-        surahs = (await s)?.data ?? []
-        reciters = ((await e)?.data ?? []).filter { $0.format == "audio" }.prefix(60).map { $0 }
+        surahs = (try? await get("https://api.alquran.cloud/v1/surah") as Wrap<[Surah]>)?.data ?? []
+        let eds: Wrap<[Edition]>? = try? await get("https://api.alquran.cloud/v1/edition?format=audio&type=recitation")
+        reciters = (eds?.data ?? []).filter { $0.format == "audio" }.prefix(60).map { $0 }
         status = reciters.isEmpty ? "Offline — check connection" : "Pick a surah and reciter"
     }
 
