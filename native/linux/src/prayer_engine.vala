@@ -72,19 +72,19 @@ public class PrayerEngine : Object {
             Environment.get_user_config_dir () + "/muslim-assistant-pro/settings.conf");
         if (!settings_file.query_exists ()) return;
         var kc = new KeyFile ();
-        try { kc.load_from_file (settings_file.get_path (), null); } catch { return; }
-        method = kc.get_integer ("prayer", "method", 3);
-        school = kc.get_integer ("prayer", "school", 0);
-        manual_location = kc.get_boolean ("location", "manual", false);
-        manual_lat = kc.get_double ("location", "lat", 21.4225);
-        manual_lon = kc.get_double ("location", "lon", 39.8262);
-        manual_name = kc.get_string ("location", "name") ?? "";
-        weather_enabled = kc.get_boolean ("weather", "enabled", true);
-        location_mode = kc.get_string ("location", "mode") ?? "auto";
-        volume = kc.get_integer ("sound", "volume", 80);
-        sound = kc.get_string ("sound", "name") ?? "bell";
-        adhan = kc.get_boolean ("sound", "adhan", false);
-        notify = kc.get_boolean ("sound", "notify", false);
+        try { kc.load_from_file (settings_file.get_path (), KeyFileFlags.NONE); } catch { return; }
+        if (kc.has_key ("prayer", "method")) method = kc.get_integer ("prayer", "method");
+        if (kc.has_key ("prayer", "school")) school = kc.get_integer ("prayer", "school");
+        if (kc.has_key ("location", "manual")) manual_location = kc.get_boolean ("location", "manual");
+        if (kc.has_key ("location", "lat")) manual_lat = kc.get_double ("location", "lat");
+        if (kc.has_key ("location", "lon")) manual_lon = kc.get_double ("location", "lon");
+        if (kc.has_key ("location", "name")) manual_name = kc.get_string ("location", "name") ?? "";
+        if (kc.has_key ("weather", "enabled")) weather_enabled = kc.get_boolean ("weather", "enabled");
+        if (kc.has_key ("location", "mode")) location_mode = kc.get_string ("location", "mode") ?? "auto";
+        if (kc.has_key ("sound", "volume")) volume = kc.get_integer ("sound", "volume");
+        if (kc.has_key ("sound", "name")) sound = kc.get_string ("sound", "name") ?? "bell";
+        if (kc.has_key ("sound", "adhan")) adhan = kc.get_boolean ("sound", "adhan");
+        if (kc.has_key ("sound", "notify")) notify = kc.get_boolean ("sound", "notify");
     }
 
     private void save_settings () {
@@ -162,8 +162,8 @@ public class PrayerEngine : Object {
         // GPS via GeoClue when requested
         if (location_mode == "gps") {
             var g = yield gps_locate ();
-            if (g != null) {
-                lat = g.get_double_at (0); lon = g.get_double_at (1);
+            if (g != null && g.length >= 2) {
+                lat = g[0]; lon = g[1];
                 loc_name = "GPS"; got_loc = true;
             }
         }
@@ -341,14 +341,11 @@ public class PrayerEngine : Object {
     }
     /* ── Adhan test sound ── */
     public void play_test_sound () {
-        try {
-            var p = new GLib.Process ({ flags: GLib.ProcessFlags.STDOUT_PIPE });
-            if (sound == "chime" || sound == "bong")
-                p.command ("paplay", "/usr/share/sounds/freedesktop/stereo/bell.oga");
-            else
-                p.command ("paplay", "/usr/share/sounds/freedesktop/stereo/complete.oga");
-            p.init ();
-        } catch (Error e) { quran_status ("No sound player found"); }
+        var f = sound == "chime" || sound == "bong"
+            ? "/usr/share/sounds/freedesktop/stereo/bell.oga"
+            : "/usr/share/sounds/freedesktop/stereo/complete.oga";
+        try { GLib.spawn_command_line_async ("paplay '%s'".printf (f)); }
+        catch (Error e) { quran_status ("No sound player found"); }
     }
 
     /* ── Quran player ── */
@@ -429,7 +426,7 @@ public class PrayerEngine : Object {
     /* ── GPS: no Vala bindings for GeoClue on all distros; desktops rarely
        have GPS hardware anyway — fall back to IP. Kept as a stub so the
        location_mode == "gps" path degrades gracefully. ── */
-    private async Gee.ArrayList<double>? gps_locate () {
+    private async double[]? gps_locate () {
         return null;
     }
 
