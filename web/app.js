@@ -19,14 +19,31 @@ const WX = {0:["☀","Clear"],1:["🌤","Mainly clear"],2:["⛅","Partly cloudy"
 const DEFAULTS = {
   locationMode:"auto", lat:"", lon:"", tz:"", locationName:"My Location",
   method:3, school:0, hlam:0, ramadan:true, dstMode:"auto", timeFormat:"system",
-  hijriOffset:0, notify:false, adhan:false,
+  hijriOffset:0, notify:false, adhan:false, volume:80, sound:"bell",
   offsets:{fajr:0,sunrise:0,dhuhr:0,asr:0,maghrib:0,isha:0},
-  weather:true, unit:"celsius", theme:"auto", accent:""
+  weather:true, unit:"celsius", theme:"auto", accent:"", accentCustom:"",
+  bg:"solid", bgOp:96, cards:"filled",
+  showTimer:true, showWx:true, showHijri:true, showMethod:true
 };
 let S = {...DEFAULTS, offsets:{...DEFAULTS.offsets}};
 try { Object.assign(S, JSON.parse(localStorage.getItem("pc-settings")||"{}"));
       S.offsets = {...DEFAULTS.offsets, ...(S.offsets||{})}; } catch(e){}
 function save(){ localStorage.setItem("pc-settings", JSON.stringify(S)); }
+window.__httpGet = httpGet;
+function getSoundUrl(){
+  if(S.sound==="custom"){
+    const c=localStorage.getItem("pc-sound-b64");
+    if(c) return c;
+  }
+  return "assets/bell.wav";
+}
+function playAdhan(){
+  try{
+    const a=new Audio(getSoundUrl());
+    a.volume=Math.min(1,Math.max(0,(S.volume??80)/100));
+    a.play().catch(()=>{});
+  }catch(e){}
+}
 
 /* ---------- helpers ---------- */
 const $ = id => document.getElementById(id);
@@ -99,12 +116,14 @@ function instantFor(tz,hhmm){
   return new Date(guess-tzOffsetMs(tz,new Date(guess)));
 }
 async function resolveLocation(){
-  if(S.locationMode==="manual" && S.lat && S.lon){
+  if((S.locationMode==="manual"||S.locationMode==="city") && S.lat && S.lon){
     setStatus(""); return {lat:+S.lat, lon:+S.lon, name:S.locationName||"Custom"};
   }
   setStatus("Locating…");
-  let loc = await gpsLocate();
-  if(!loc) loc = await detectLocation();
+  let loc=null;
+  if(S.locationMode!=="ip") loc = await gpsLocate();
+  if(!loc && S.locationMode!=="gps") loc = await detectLocation();
+  if(!loc && S.locationMode==="gps") loc = await detectLocation();
   if(!loc){ setStatus("Location failed — using Makkah fallback"); return {lat:21.4225,lon:39.8262,name:"Makkah"}; }
   // friendly name
   try{
@@ -239,7 +258,7 @@ async function maybeNotify(){
       notified.add(k);
       if(S.notify&&"Notification"in window&&Notification.permission==="granted")
         new Notification("It's time for "+p.name,{body:fmtTime(p.time)});
-      if(S.adhan){const a=new Audio("assets/bell.wav");a.volume=.8;a.play().catch(()=>{});}
+      if(S.adhan)playAdhan();
     }
   }
 }
@@ -250,7 +269,7 @@ async function requestNotif(){
 
 /* ---------- boot ---------- */
 async function boot(){
-  applyTheme(); applyAccent(); buildMethodSelect(); buildOffsets(); bindUI();
+  applyTheme(); applyAccent(); applyAppearance(); buildMethodSelect(); buildOffsets(); bindUI();
   matchMedia("(prefers-color-scheme: light)").addEventListener?.("change",()=>{if(S.theme==="auto")applyTheme();});
   setInterval(updateClock,1000); setInterval(()=>refresh(false),30*60e3);
   await refresh(true);
@@ -272,7 +291,22 @@ function applyTheme(){
   if(t==="light")document.documentElement.setAttribute("data-theme","light");
   else document.documentElement.removeAttribute("data-theme");
 }
-function applyAccent(){ if(S.accent)document.documentElement.style.setProperty("--primary",S.accent); }
+function applyAccent(){
+  const c = S.accent==="custom" ? (S.accentCustom||"") : S.accent;
+  if(c)document.documentElement.style.setProperty("--primary",c);
+  else document.documentElement.style.removeProperty("--primary");
+}
+function applyAppearance(){
+  const r=document.documentElement;
+  r.setAttribute("data-bg",S.bg||"solid");
+  r.style.setProperty("--bg-op",(S.bgOp??96)+"%");
+  document.body.dataset.cards=S.cards||"filled";
+  const app=$("app");
+  app.dataset.hideTimer=S.showTimer===false?"":"";
+  app.dataset.hideWx=S.showWx===false?"":"";
+  app.dataset.hideHijri=S.showHijri===false?"":"";
+  app.dataset.hideMethod=S.showMethod===false?"":"";
+}
 function buildMethodSelect(){
   $("sMethod").innerHTML=METHODS.map(m=>`<option value="${m[0]}"${m[0]===S.method?" selected":""}>${m[1]}</option>`).join("");
 }
@@ -290,6 +324,7 @@ function bindUI(){
     if(b.dataset.act==="converter")$("convModal").hidden=false;
     if(b.dataset.act==="refresh")refresh(true);
     if(b.dataset.act==="settings")openSettings();
+    if(b.dataset.act==="quran"&&window.MuslimQuran)window.MuslimQuran.open();
   });
   document.querySelectorAll(".close-modal").forEach(b=>b.onclick=()=>{
     b.closest(".modal").hidden=true;});
@@ -336,6 +371,45 @@ function bindUI(){
   $("sTz").onchange=e=>{S.tz=e.target.value;save();};
   $("sLocationName");
   $("offsets").addEventListener("change",e=>{const k=e.target.dataset?.off;if(k){S.offsets[k]=+e.target.value;save();refresh(true);}});
+  // ── new bindings ──
+  $("sUseGps")&&( $("sUseGps").onclick=async()=>{
+    setStatus("Getting GPS…");
+    const loc=await gpsLocate();
+    if(!loc){setStatus("GPS unavailable");return;}
+    S.locationMode="gps";S.lat=loc.lat;S.lon=loc.lon;S.locationName="GPS";
+    $("sLat").value=loc.lat;$("sLon").value=loc.lon;save();setStatus("");refresh(true);
+  });
+  $("sUseIp")&&( $("sUseIp").onclick=async()=>{
+    setStatus("Detecting IP location…");
+    const loc=await detectLocation();
+    if(!loc){setStatus("IP lookup failed");return;}
+    S.locationMode="ip";S.lat=loc.lat;S.lon=loc.lon;S.locationName=loc.name;
+    $("sLat").value=loc.lat;$("sLon").value=loc.lon;save();setStatus("");refresh(true);
+  });
+  $("sVol")&&($("sVol").oninput=e=>{S.volume=+e.target.value;save();});
+  $("sSound")&&($("sSound").onchange=e=>{
+    S.sound=e.target.value;save();
+    $("sSoundRow").hidden=S.sound!=="custom";
+  });
+  $("sSoundFile")&&($("sSoundFile").onchange=e=>{
+    const f=e.target.files&&e.target.files[0];if(!f)return;
+    if(f.size>1500000){setStatus("Sound too large (max ~1.5MB)");return;}
+    const rd=new FileReader();
+    rd.onload=()=>{localStorage.setItem("pc-sound-b64",rd.result);setStatus("");};
+    rd.readAsDataURL(f);
+  });
+  $("sTestSound")&&($("sTestSound").onclick=()=>playAdhan());
+  $("sBg")&&($("sBg").onchange=e=>{S.bg=e.target.value;save();applyAppearance();});
+  $("sBgOp")&&($("sBgOp").oninput=e=>{S.bgOp=+e.target.value;save();applyAppearance();});
+  $("sCards")&&($("sCards").onchange=e=>{S.cards=e.target.value;save();applyAppearance();});
+  const tg=(id,key)=>$(id)&&($(id).onchange=e=>{S[key]=e.target.checked;save();applyAppearance();});
+  tg("sShowTimer","showTimer");tg("sShowWx","showWx");tg("sShowHijri","showHijri");tg("sShowMethod","showMethod");
+  $("sAccent")&&($("sAccent").onchange=e=>{
+    S.accent=e.target.value;
+    $("sAccentCustom").hidden=S.accent!=="custom";
+    save();applyAccent();
+  });
+  $("sAccentCustom")&&($("sAccentCustom").oninput=e=>{S.accentCustom=e.target.value;save();applyAccent();});
 }
 function openSettings(){
   $("setModal").hidden=false;
@@ -345,7 +419,13 @@ function openSettings(){
   $("sRamadan").checked=S.ramadan;$("sFmt").value=S.timeFormat;
   $("sHijri").value=S.hijriOffset;$("sNotify").checked=S.notify;
   $("sAdhan").checked=S.adhan;$("sWx").value=S.weather?"1":"0";
-  $("sUnit").value=S.unit;$("sTheme").value=S.theme;$("sAccent").value=S.accent;
+  $("sUnit").value=S.unit;$("sTheme").value=S.theme;$("sAccent").value=S.accent==="custom"?"custom":(S.accent||"");
+  $("sVol").value=S.volume;$("sSound").value=S.sound||"bell";
+  $("sSoundRow").hidden=(S.sound||"bell")!=="custom";
+  $("sBg").value=S.bg||"solid";$("sBgOp").value=S.bgOp??96;$("sCards").value=S.cards||"filled";
+  $("sAccentCustom").hidden=S.accent!=="custom";$("sAccentCustom").value=S.accentCustom||"#6750A4";
+  $("sShowTimer").checked=S.showTimer!==false;$("sShowWx").checked=S.showWx!==false;
+  $("sShowHijri").checked=S.showHijri!==false;$("sShowMethod").checked=S.showMethod!==false;
 }
 if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
 boot();

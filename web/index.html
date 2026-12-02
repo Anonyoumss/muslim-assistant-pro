@@ -48,7 +48,7 @@
   <footer class="foot">
     <span id="methodName"></span>
     <button id="refreshBtn" class="linkbtn">↻ Refresh</button>
-    <a class="linkbtn" href="flutter/" style="margin-left:auto;text-decoration:none">Flutter version →</a>
+      <a class="linkbtn" href="../" style="margin-left:auto;text-decoration:none">← Home</a>
   </footer>
 </div>
 
@@ -56,6 +56,7 @@
 <div id="menu" class="menu" hidden>
   <button data-act="converter">⇄ Date Converter</button>
   <button data-act="refresh">↻ Refresh Now</button>
+  <button data-act="quran">▶ Quran</button>
   <button data-act="settings">⚙ Settings</button>
 </div>
 
@@ -82,9 +83,6 @@
   <div class="modal-card wide">
     <h2>Settings</h2>
     <div class="set-grid">
-      <label>Location
-        <select id="sLocMode"><option value="auto">Auto (GPS/IP)</option><option value="manual">Manual</option></select>
-      </label>
       <label>City search <input id="sCity" placeholder="London, Karachi…"></label>
       <div id="cityResults" class="city-results"></div>
       <label>Latitude <input id="sLat" inputmode="decimal"></label>
@@ -111,11 +109,49 @@
       <label>Temp unit
         <select id="sUnit"><option value="celsius">°C</option><option value="fahrenheit">°F</option></select>
       </label>
+      <label>Location mode
+        <select id="sLocMode">
+          <option value="auto">Auto (GPS → IP)</option>
+          <option value="gps">GPS only</option>
+          <option value="ip">IP only</option>
+          <option value="manual">Saved location</option>
+        </select>
+        <div class="hint">City search below or coordinates also save a location.</div>
+      </label>
+      <div class="loc-actions">
+        <button class="btn" id="sUseGps" type="button">◎ Use GPS now</button>
+        <button class="btn" id="sUseIp" type="button">◎ Use IP now</button>
+      </div>
+      <label class="chk"><input type="checkbox" id="sNotify"> Notify at prayer times</label>
+      <label class="chk"><input type="checkbox" id="sAdhan"> Play adhan sound</label>
+      <label>Adhan volume <input id="sVol" type="range" min="0" max="100" value="80"></label>
+      <label>Adhan sound
+        <select id="sSound"><option value="bell">Default bell</option><option value="custom">Custom upload</option></select>
+      </label>
+      <label class="chk" id="sSoundRow" hidden><input type="file" id="sSoundFile" accept="audio/*"></label>
+      <button class="btn" id="sTestSound" type="button">▶ Test sound</button>
+      <fieldset><legend>Appearance</legend>
+        <label>Background
+          <select id="sBg"><option value="solid">Solid</option><option value="translucent">Translucent</option><option value="transparent">Transparent</option></select>
+        </label>
+        <label>Background opacity <input id="sBgOp" type="range" min="30" max="100" value="96"></label>
+        <label>Card style
+          <select id="sCards"><option value="filled">Filled</option><option value="outlined">Outlined</option><option value="flat">Flat</option></select>
+        </label>
+        <label>Show elements</label>
+        <div class="elem-toggles">
+          <label class="chk"><input type="checkbox" id="sShowTimer" checked> Countdown</label>
+          <label class="chk"><input type="checkbox" id="sShowWx" checked> Weather</label>
+          <label class="chk"><input type="checkbox" id="sShowHijri" checked> Hijri date</label>
+          <label class="chk"><input type="checkbox" id="sShowMethod" checked> Method footer</label>
+        </div>
+      </fieldset>
       <label>Theme
         <select id="sTheme"><option value="auto">Auto</option><option value="dark">Dark</option><option value="light">Light</option></select>
       </label>
       <label>Accent
-        <select id="sAccent"><option value="">System default</option><option value="#6750A4">Purple</option><option value="#006874">Teal</option><option value="#984061">Rose</option><option value="#7D5260">Mauve</option></select>
+        <select id="sAccent"><option value="">System default</option><option value="#6750A4">Purple</option><option value="#006874">Teal</option><option value="#984061">Rose</option><option value="#7D5260">Mauve</option><option value="#B8823F">Gold</option><option value="custom">Custom…</option></select>
+        <input id="sAccentCustom" type="color" value="#6750A4" hidden>
       </label>
     </div>
     <button class="btn ghost close-modal">Done</button>
@@ -123,5 +159,6 @@
 </div>
 
 <script src="app.js"></script>
+<script src="quran.js"></script>
 </body>
 </html>
